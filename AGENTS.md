@@ -65,6 +65,10 @@ what.
 - **No user cache writes during CRAN tests:** `assets_cache_dir()` stops when
   `cran_is_testing()` is true. Guard any new code that writes to a user cache
   the same way.
+- **Skip disk and network tests on CRAN:** start any test that uses the disk
+  (even `withr::local_tempdir()`) or the network (even faked) with
+  `skip_on_cran()`. Only tests with neither run on CRAN. Run the tests in
+  CRAN mode too: `NOT_CRAN=false Rscript -e 'devtools::test()'`.
 - **Environment variables** change defaults: `SHINYLIVE_ASSETS_VERSION`,
   `SHINYLIVE_WASM_PACKAGES`, `SHINYLIVE_DEFAULT_MAX_FILESIZE`, and
   `SHINYLIVE_DOWNLOAD_WASM_CORE_PACKAGES`. Document new ones in the roxygen
