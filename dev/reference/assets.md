@@ -33,7 +33,7 @@ assets_version()
 - version:
 
   The version of the assets: an exact version (`"0.10.16"`), a series
-  (`"0.10.*"`), or `"latest"`. See
+  (`"0.10.*"`), or `"latest"` (or `"*"`). See
   [`export()`](https://posit-dev.github.io/r-shinylive/dev/reference/export.md)
   for details. When `NULL` (the default), the `SHINYLIVE_ASSETS_VERSION`
   environment variable is used if set, and otherwise the default series
