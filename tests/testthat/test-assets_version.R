@@ -1,3 +1,6 @@
+# These tests use made-up 0.10.x versions.
+local_test_assets_series()
+
 test_that("parse_assets_version() handles each kind", {
   expect_equal(parse_assets_version("0.10.16")$kind, "exact")
   expect_equal(parse_assets_version("0.10.16")$prefix, c(0L, 10L, 16L))

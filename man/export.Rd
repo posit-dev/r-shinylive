@@ -63,9 +63,9 @@ value can be changed by setting the environment variable
 \item{assets_version}{The version of the Shinylive assets to use in the
 exported app. One of:
 \itemize{
-\item A series, such as \code{"0.10.*"}: the newest matching release.
+\item A series, such as \code{"0.11.*"}: the newest matching release.
 \item \code{"latest"} (or \code{"*"}): the newest release.
-\item An exact version, such as \code{"0.10.16"}. Use this for builds that must
+\item An exact version, such as \code{"0.11.0"}. Use this for builds that must
 repeat exactly.
 }
 
@@ -73,12 +73,12 @@ For a series or \code{"latest"}, GitHub is checked for new releases at most
 once a day (once an hour after a failed check). If the check fails, the
 newest known match (in the saved list or already downloaded) is used with
 a warning. If nothing matches, it is an error, except that the default
-series falls back to \code{"0.10.16"}. To avoid the check, use an exact
-version, such as \code{"0.10.16"}.
+series falls back to \code{"0.11.0"}. To avoid the check, use an exact
+version, such as \code{"0.11.0"}.
 
 When \code{NULL} (the default), the \code{SHINYLIVE_ASSETS_VERSION} environment
 variable is used if set, and otherwise the default series of this version
-of \pkg{shinylive} (\code{"0.10.*"}). Versions outside the default series may not work with this
+of \pkg{shinylive} (\code{"0.11.*"}). Versions outside the default series may not work with this
 release of \pkg{shinylive}. See the
 \href{https://github.com/posit-dev/shinylive/releases}{shinylive asset releases}
 for the available versions.}

@@ -1,8 +1,8 @@
 # Choosing which Shinylive assets version to use.
 #
 # A version input is one of:
-# * an exact version, such as `"0.10.16"`
-# * a series pattern, such as `"0.10.*"` (highest 0.10.x)
+# * an exact version, such as `"0.11.0"`
+# * a series pattern, such as `"0.11.*"` (highest 0.11.x)
 # * `"latest"` or `"*"` (the newest release; a series that matches every
 #   release)
 #
@@ -28,7 +28,7 @@ parse_assets_version <- function(x, arg = rlang::caller_arg(x)) {
   ))
 }
 
-assets_version_hint <- "Use an exact version ({.val 0.10.16}), a series ({.val 0.10.*}), or {.val latest} (or {.val *})."
+assets_version_hint <- "Use an exact version ({.val 0.11.0}), a series ({.val 0.11.*}), or {.val latest} (or {.val *})."
 
 version_parts <- function(x) {
   as.integer(strsplit(x, ".", fixed = TRUE)[[1]])

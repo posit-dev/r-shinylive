@@ -6,11 +6,11 @@
 #'    `url`) and extracts it to the specified directory. The bundle will always be
 #'    downloaded from GitHub, even if it already exists in the cache directory
 #'    (`dir=`).
-#' @param version The version of the assets: an exact version (`"0.10.16"`), a
-#'    series (`"0.10.*"`), or `"latest"` (or `"*"`). See [export()] for
+#' @param version The version of the assets: an exact version (`"0.11.0"`), a
+#'    series (`"0.11.*"`), or `"latest"` (or `"*"`). See [export()] for
 #'    details. When `NULL` (the default), the `SHINYLIVE_ASSETS_VERSION` environment
 #'    variable is used if set, and otherwise the default series of this version
-#'    of \pkg{shinylive} (`"0.10.*"`).
+#'    of \pkg{shinylive} (`"0.11.*"`).
 #' @param ... Ignored.
 #' @param dir The asset cache directory. Unless testing, the default behavior
 #'    should be used.
@@ -188,8 +188,8 @@ assets_dir <- function(
   assets_dir_impl(dir = dir, version = version)
 }
 shinylive_prefix <- "shinylive-"
-# Returns the version from an assets folder path, like `0.10.16` from
-# `<cache>/shinylive-0.10.16`
+# Returns the version from an assets folder path, like `0.11.0` from
+# `<cache>/shinylive-0.11.0`
 assets_path_version <- function(path) {
   sub(paste0("^", shinylive_prefix), "", basename(path))
 }
@@ -397,9 +397,9 @@ assets_path_webr_r_version <- function(assets_path) {
 #'    those matched by `keep`. Also removes temp files older than 10 minutes
 #'    that an interrupted download left in `dir`.
 #' @param keep In `assets_cleanup()`, the versions to keep: exact versions
-#'    (`"0.10.16"`) and series (`"0.10.*"`) or `"latest"`. For a series, only
+#'    (`"0.11.0"`) and series (`"0.11.*"`) or `"latest"`. For a series, only
 #'    the newest downloaded match is kept. Defaults to the default series of
-#'    this version of \pkg{shinylive} (`"0.10.*"`), plus the
+#'    this version of \pkg{shinylive} (`"0.11.*"`), plus the
 #'    `SHINYLIVE_ASSETS_VERSION` environment variable if set.
 #' @export
 assets_cleanup <- function(
@@ -606,7 +606,7 @@ assets_info <- function(quiet = FALSE) {
 
 
 #' @describeIn assets Returns the exact Shinylive assets version to use. It is
-#'    the newest release in the default series (`"0.10.*"`), checked on GitHub
+#'    the newest release in the default series (`"0.11.*"`), checked on GitHub
 #'    at most once a day, or the highest downloaded version when offline. If
 #'    the `SHINYLIVE_ASSETS_VERSION` environment variable is set, it is used
 #'    instead (an exact version, a series, or `"latest"`). The result is

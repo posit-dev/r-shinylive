@@ -42,11 +42,16 @@ Change the package only when:
    and `assets_version()` name the series. Update them, then run
    `devtools::document()`. Their defaults are `NULL`, so no formals change.
 
-5. **webR R version.** If webR's R version changed, update the expected R
+5. **Tests.** Offline tests pin the 0.10 series with
+   `local_test_assets_series()` (`tests/testthat/helper-assets-series.R`), so
+   they need no change. Run them both ways:
+   `devtools::test()` and `TEST_ASSETS=1` with the new version.
+
+6. **webR R version.** If webR's R version changed, update the expected R
    version in the "default assets use the expected webR R version" test in
    `tests/testthat/test-assets.R`.
 
-6. **`NEWS.md`:** under the development version, add a bullet:
+7. **`NEWS.md`:** under the development version, add a bullet:
 
    ```md
    * The default shinylive assets series is now
@@ -56,14 +61,14 @@ Change the package only when:
      and webR [v<WEBR>](https://github.com/r-wasm/webr/releases/tag/v<WEBR>).
    ```
 
-7. **Update examples that name the old version.** The `assets-version` examples
+8. **Update examples that name the old version.** The `assets-version` examples
    in `README.md` and `examples/deploy-app.yaml` show a version:
 
    ```sh
    git grep -n "<OLD_VERSION>" -- ':!NEWS.md'
    ```
 
-8. **Open the PR** with the title `feat: Use the shinylive assets <MAJOR>.<MINOR>.* series`
+9. **Open the PR** with the title `feat: Use the shinylive assets <MAJOR>.<MINOR>.* series`
    (or `chore: Require shinylive assets v<VERSION>` for a fallback bump).
 
 ## The deploy-app workflow

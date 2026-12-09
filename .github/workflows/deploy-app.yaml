@@ -41,7 +41,7 @@ on:
         default: "posit-dev/r-shinylive"
         required: false
       assets-version:
-        description: "The shinylive web assets version to export with. Leave empty (the default) to use the default of the installed shinylive R package. A version, such as `0.10.16`, pins it. `latest` uses the newest posit-dev/shinylive release."
+        description: "The shinylive web assets version to export with. Leave empty (the default) to use the default of the installed shinylive R package. A version, such as `0.11.0`, pins it. `latest` uses the newest posit-dev/shinylive release."
         type: string
         default: ""
         required: false
@@ -85,7 +85,7 @@ jobs:
           if [ "$version" = "latest" ]; then
             version="$(gh api repos/posit-dev/shinylive/releases/latest --jq .tag_name)"
           fi
-          # Accept tag names, such as `v0.10.16`
+          # Accept tag names, such as `v0.11.0`
           version="${version#v}"
           echo "shinylive assets version: ${version:-(installed package default)}"
           echo "version=$version" >> "$GITHUB_OUTPUT"
