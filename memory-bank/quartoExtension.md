@@ -23,9 +23,9 @@ The extension calls, once per document: `extension info`, then
 It runs `--version` only for Python.
 
 If R and Python report different `assets_version` values in the same
-document, the extension stops with an error. This is why the CI
-`integration` job sets `SHINYLIVE_ASSETS_VERSION` to the py-shinylive assets
-version.
+document, the extension stops with an error. So when rendering with
+unreleased assets, set `SHINYLIVE_ASSETS_VERSION` for both packages, as
+posit-dev/shinylive's `test-packages.yml` workflow does.
 
 ## Key files
 
@@ -38,7 +38,6 @@ version.
 | `tests/testthat/test-quarto_ext.R` | Three argument-error tests, then one test each for `info`, `base-htmldeps`, `language-resources`, and two for `app-resources` (all skip unless assets are available); then two offline `build_app_resources()` tests (path check, bad binary) |
 | `tests/testthat/test-deps.R` | Offline `shinylive_common_dep_htmldep()` tests with a fake assets folder |
 | `local/quarto/` | Small Quarto project with one `shinylive-r` and one `shinylive-python` block |
-| `.github/workflows/R-CMD-check.yaml` | `integration` job: installs py-shinylive and the extension, renders `local/quarto/`, then builds assets from source and runs the tests against them |
 
 ## Command-line contract
 
