@@ -17,8 +17,8 @@
   `export(assets_version=)`, `assets_download(version=)`,
   `assets_ensure(version=)`, and the `SHINYLIVE_ASSETS_VERSION` environment
   variable now accept an exact version (`"0.10.16"`), a series (`"0.11.*"`),
-  or `"latest"` (check GitHub once per R session). Pin an exact version for builds that
-  must repeat exactly, such as in CI.
+  or `"latest"` (or `"*"`; the newest release, checked like a series). Pin
+  an exact version for builds that must repeat exactly, such as in CI.
 
   Because of this, `assets_version()` can return different values over time
   and may use the network or download assets. `assets_cleanup()` gains a
@@ -39,8 +39,15 @@
   * A bad `SHINYLIVE_ASSETS_VERSION` gives an error that names the
     environment variable, also in `assets_cleanup()`.
   * When the fallback download also fails, the error says why.
-  * The warning after a failed GitHub check says when the check failed and
-    when GitHub is checked again.
+  * After a failed GitHub check, a series or `"latest"` always warns, even
+    when the saved list has a match. The warning says when the check failed
+    and when GitHub is checked again.
+  * A series or `"latest"` with no known match is an error, except that the
+    default series falls back to `"0.10.16"`. To avoid the GitHub check, use
+    an exact version, such as `"0.10.16"`.
+  * The GitHub check gives up after a few seconds when GitHub can't be
+    reached, and fails right away when GitHub limits requests, instead of
+    waiting for the limit to reset.
 
 * `export()` and the Quarto extension now pick WebAssembly package binaries for
   the R version of the webR in the Shinylive assets being used. Before, they
