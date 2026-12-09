@@ -165,7 +165,9 @@ See `ciAndTooling.md` for the full workflow. In short, in
 |---|---|---|
 | `R-CMD-check` (shiny-workflows matrix of OS and R versions) | not set | skipped |
 | `R-CMD-check-test-assets` (ubuntu, `--as-cran`) | `TRUE` | run, with cached assets |
-| `integration` (`testthat::test_local()` against assets built from posit-dev/shinylive `main`) | `TRUE` | run |
+
+posit-dev/shinylive also runs this suite, with `TEST_ASSETS=TRUE`, against
+each of its own commits (its `test-packages.yml` workflow).
 
 `r-lib/actions/setup-r` sets `NOT_CRAN=true` on CI, so `skip_on_cran()` does
 not skip there even with `--as-cran`.
