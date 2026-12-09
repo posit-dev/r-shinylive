@@ -1,4 +1,4 @@
-# shinylive (development version)
+# shinylive 0.6.0
 
 ## New features
 
