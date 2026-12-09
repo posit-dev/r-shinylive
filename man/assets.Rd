@@ -33,8 +33,8 @@ assets_version()
 }
 \arguments{
 \item{version}{The version of the assets: an exact version (\code{"0.10.16"}), a
-series (\code{"0.10.*"}), or \code{"latest"}. See \code{\link[=export]{export()}} for details. When
-\code{NULL} (the default), the \code{SHINYLIVE_ASSETS_VERSION} environment
+series (\code{"0.10.*"}), or \code{"latest"} (or \code{"*"}). See \code{\link[=export]{export()}} for
+details. When \code{NULL} (the default), the \code{SHINYLIVE_ASSETS_VERSION} environment
 variable is used if set, and otherwise the default series of this version
 of \pkg{shinylive} (\code{"0.10.*"}).}
 

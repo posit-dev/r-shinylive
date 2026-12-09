@@ -7,8 +7,8 @@
 #'    downloaded from GitHub, even if it already exists in the cache directory
 #'    (`dir=`).
 #' @param version The version of the assets: an exact version (`"0.10.16"`), a
-#'    series (`"0.10.*"`), or `"latest"`. See [export()] for details. When
-#'    `NULL` (the default), the `SHINYLIVE_ASSETS_VERSION` environment
+#'    series (`"0.10.*"`), or `"latest"` (or `"*"`). See [export()] for
+#'    details. When `NULL` (the default), the `SHINYLIVE_ASSETS_VERSION` environment
 #'    variable is used if set, and otherwise the default series of this version
 #'    of \pkg{shinylive} (`"0.10.*"`).
 #' @param ... Ignored.

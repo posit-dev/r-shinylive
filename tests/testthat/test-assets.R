@@ -82,7 +82,7 @@ test_that("assets_info() works when no assets are installed", {
   withr::defer(assets_version_reset())
   local_mocked_bindings(
     assets_cache_dir = function() dir,
-    fetch_latest_assets_version = function() stop("offline"),
+    fetch_assets_versions = function() stop("offline"),
     assets_download = function(...) stop("must not download")
   )
 
@@ -112,9 +112,15 @@ test_that("assets_ensure() shows the cache folder it creates", {
 })
 
 test_that("check_assets_url() returns FALSE for a missing release", {
-  skip_on_cran()
-  skip_if_offline("github.com")
-  expect_false(check_assets_url(url = assets_bundle_url("0.0.0-missing")))
+  seen <- NULL
+  httr2::local_mocked_responses(function(req) {
+    seen <<- req
+    httr2::response(status_code = 404, method = "HEAD")
+  })
+  url <- assets_bundle_url("0.0.0-missing")
+  expect_false(check_assets_url(url = url))
+  expect_equal(seen$url, url)
+  expect_equal(seen$method, "HEAD")
 })
 
 test_that("assets_path_version() returns the version of an assets folder", {
@@ -217,7 +223,6 @@ test_that("assets_info() shows the default series and the last check", {
   write_versions_json(
     list(
       checked_at = Sys.time() - 3600 * 2,
-      latest = "0.10.16",
       versions = "0.10.16",
       error = "Could not resolve host"
     ),
@@ -225,7 +230,7 @@ test_that("assets_info() shows the default series and the last check", {
   )
   local_mocked_bindings(
     assets_cache_dir = function() dir,
-    fetch_latest_assets_version = function() stop("Could not resolve host")
+    fetch_assets_versions = function() stop("Could not resolve host")
   )
   fs::dir_create(fs::path(dir, "shinylive-0.10.16"))
 
@@ -343,7 +348,7 @@ test_that("assets_info() shows unresolved when nothing matches", {
   withr::local_envvar(SHINYLIVE_ASSETS_VERSION = "0.99.*")
   local_mocked_bindings(
     assets_cache_dir = function() dir,
-    fetch_latest_assets_version = function() stop("must not check")
+    fetch_assets_versions = function() stop("must not check")
   )
 
   msgs <- testthat::capture_messages(info <- assets_info())
@@ -389,7 +394,6 @@ test_that("assets_ensure(url=) and assets_download(url=) never use GitHub", {
   assets_version_reset()
   withr::defer(assets_version_reset())
   local_mocked_bindings(
-    fetch_latest_assets_version = function() stop("must not check"),
     fetch_assets_versions = function() stop("must not check")
   )
   # The mirror holds a newer 0.10.x than the fallback that is chosen

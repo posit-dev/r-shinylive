@@ -38,11 +38,16 @@
 #' @param assets_version The version of the Shinylive assets to use in the
 #'   exported app. One of:
 #'
-#'   * A series, such as `"0.10.*"`: the newest matching release. GitHub is
-#'     checked for new releases at most once a day.
-#'   * `"latest"`: the newest release, checked on GitHub once per R session.
+#'   * A series, such as `"0.10.*"`: the newest matching release.
+#'   * `"latest"` (or `"*"`): the newest release.
 #'   * An exact version, such as `"0.10.16"`. Use this for builds that must
 #'     repeat exactly.
+#'
+#'   For a series or `"latest"`, GitHub is checked for new releases at most
+#'   once a day (once an hour after a failed check). If the check fails, the
+#'   newest known match (in the saved list or already downloaded) is used with
+#'   a warning. If nothing matches, it is an error. To avoid the check, use an
+#'   exact version, such as `"0.10.16"`.
 #'
 #'   When `NULL` (the default), the `SHINYLIVE_ASSETS_VERSION` environment
 #'   variable is used if set, and otherwise the default series of this version

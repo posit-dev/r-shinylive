@@ -9,7 +9,7 @@ test_that("parse_assets_version() handles each kind", {
 })
 
 test_that("parse_assets_version() rejects invalid input", {
-  bad <- c("", "0.10.x", "*", "0.*.1", "0.10.**", "v0.10.16", "latest*")
+  bad <- c("", "0.10.x", "**", "0.*.1", "0.10.**", "v0.10.16", "latest*")
   for (x in bad) {
     expect_error(parse_assets_version(x), "assets version")
   }
@@ -56,7 +56,6 @@ now <- as.POSIXct("2026-11-20 12:00:00", tz = "UTC")
 versions_info <- function(hours_ago, ..., error = NULL) {
   info <- list(
     checked_at = now - hours_ago * 3600,
-    latest = "0.10.16",
     versions = c("0.10.16", "0.10.15")
   )
   info$error <- error
@@ -69,7 +68,6 @@ test_that("write/read versions.json round-trips without leftover files", {
 
   info <- read_versions_json(dir)
   expect_equal(info$versions, c("0.10.16", "0.10.15"))
-  expect_equal(info$latest, "0.10.16")
   expect_equal(info$checked_at, now)
   expect_null(info$error)
   expect_equal(basename(fs::dir_ls(dir)), "versions.json")
@@ -106,104 +104,76 @@ test_that("versions_check_due() follows the 24 hour and 1 hour rules", {
   expect_true(versions_check_due(versions_info(-1), now))
 })
 
-test_that("a fresh check skips the network unless forced", {
+test_that("a fresh check skips the network", {
   dir <- withr::local_tempdir()
   write_versions_json(versions_info(1), dir)
   local_mocked_bindings(
-    fetch_latest_assets_version = function() stop("network used"),
     fetch_assets_versions = function() stop("network used")
   )
   expect_equal(
     check_versions_info(read_versions_json(dir), now = now)$checked_at,
     now - 3600
   )
-
-  local_mocked_bindings(fetch_latest_assets_version = function() "0.10.16")
-  expect_equal(
-    check_versions_info(
-      read_versions_json(dir),
-      force = TRUE,
-      now = now
-    )$checked_at,
-    now
-  )
 })
 
-test_that("an unchanged latest tag skips the release list", {
+test_that("a due check fetches the full release list", {
   dir <- withr::local_tempdir()
   write_versions_json(versions_info(25), dir)
+  calls <- 0
   local_mocked_bindings(
-    fetch_latest_assets_version = function() "0.10.16",
-    fetch_assets_versions = function() stop("should not be called")
+    fetch_assets_versions = function() {
+      calls <<- calls + 1
+      c("0.10.16", "0.10.15")
+    }
   )
   info <- check_versions_info(read_versions_json(dir), now = now)
+  # Fetched even though no release is new
+  expect_equal(calls, 1)
   expect_equal(info$checked_at, now)
   expect_equal(info$versions, c("0.10.16", "0.10.15"))
   # The check alone saves nothing
   expect_equal(read_versions_json(dir)$checked_at, now - 25 * 3600)
 })
 
-test_that("a changed latest tag refreshes the release list", {
+test_that("a good check after a failed one clears the error", {
   dir <- withr::local_tempdir()
   write_versions_json(versions_info(25, error = "old failure"), dir)
   local_mocked_bindings(
-    fetch_latest_assets_version = function() "0.11.0",
     fetch_assets_versions = function() c("0.11.0", "0.10.17", "0.10.16")
   )
   info <- check_versions_info(read_versions_json(dir), now = now)
-  expect_equal(info$latest, "0.11.0")
   expect_equal(info$versions, c("0.11.0", "0.10.17", "0.10.16"))
   expect_null(info$error)
-  expect_equal(read_versions_json(dir)$latest, "0.10.16")
 })
 
 test_that("a missing file fetches the release list", {
   dir <- withr::local_tempdir()
   local_mocked_bindings(
-    fetch_latest_assets_version = function() "0.10.16",
     fetch_assets_versions = function() c("0.10.16", "0.10.15")
   )
   info <- check_versions_info(read_versions_json(dir), now = now)
   expect_equal(info$versions, c("0.10.16", "0.10.15"))
-  expect_equal(info$latest, "0.10.16")
 })
 
-test_that("a failed latest check records the error and keeps old data", {
+test_that("a failed check records the error and keeps old data", {
   dir <- withr::local_tempdir()
   write_versions_json(versions_info(25), dir)
   local_mocked_bindings(
-    fetch_latest_assets_version = function() stop("Could not resolve host")
-  )
-  info <- check_versions_info(read_versions_json(dir), now = now)
-  expect_match(info$error, "Could not resolve host")
-  expect_equal(info$versions, c("0.10.16", "0.10.15"))
-  expect_equal(info$latest, "0.10.16")
-  # The check alone saves nothing
-  expect_equal(read_versions_json(dir)$checked_at, now - 25 * 3600)
-})
-
-test_that("a failed release list keeps the old latest and versions", {
-  dir <- withr::local_tempdir()
-  write_versions_json(versions_info(25), dir)
-  local_mocked_bindings(
-    fetch_latest_assets_version = function() "0.11.0",
     fetch_assets_versions = function() stop("HTTP 403 rate limit exceeded")
   )
   info <- check_versions_info(read_versions_json(dir), now = now)
   expect_match(info$error, "403")
-  expect_equal(info$latest, "0.10.16")
-  # The newly seen latest tag is added to the known versions
-  expect_equal(info$versions, c("0.11.0", "0.10.16", "0.10.15"))
+  expect_equal(info$versions, c("0.10.16", "0.10.15"))
+  expect_equal(info$checked_at, now)
+  # The check alone saves nothing
+  expect_equal(read_versions_json(dir)$checked_at, now - 25 * 3600)
 })
 
 test_that("a failed check with no file still records the error", {
   dir <- withr::local_tempdir()
-  local_mocked_bindings(fetch_latest_assets_version = function() {
-    stop("offline")
-  })
+  local_mocked_bindings(fetch_assets_versions = function() stop("offline"))
   info <- check_versions_info(read_versions_json(dir), now = now)
   expect_equal(info$versions, character(0))
-  expect_null(info$latest)
   expect_match(info$error, "offline")
   expect_null(read_versions_json(dir))
 })
@@ -211,31 +181,14 @@ test_that("a failed check with no file still records the error", {
 test_that("an invalid versions.json runs a new check", {
   dir <- withr::local_tempdir()
   writeLines("{not json", versions_json_path(dir))
-  local_mocked_bindings(
-    fetch_latest_assets_version = function() "0.10.16",
-    fetch_assets_versions = function() "0.10.16"
-  )
+  local_mocked_bindings(fetch_assets_versions = function() "0.10.16")
   info <- check_versions_info(read_versions_json(dir), now = now)
   expect_equal(info$versions, "0.10.16")
 })
 
 test_that("the fetchers refuse to use the network during CRAN checks", {
   withr::local_envvar(TESTTHAT = "true", NOT_CRAN = "false")
-  expect_error(fetch_latest_assets_version(), "CRAN")
   expect_error(fetch_assets_versions(), "CRAN")
-})
-
-test_that("latest_tag_version() reads the version from a release URL", {
-  expect_equal(
-    latest_tag_version(
-      "https://github.com/posit-dev/shinylive/releases/tag/v0.10.16"
-    ),
-    "0.10.16"
-  )
-  expect_error(
-    latest_tag_version("https://github.com/posit-dev/shinylive/releases"),
-    "latest"
-  )
 })
 
 # Resolving a version -----------------------------------------------------
@@ -244,6 +197,8 @@ local_resolve_env <- function(
   dir,
   versions = NULL,
   hours_ago = 1,
+  # TRUE: a GitHub check returns `versions`. FALSE: it fails as offline.
+  online = FALSE,
   download = function(version, ..., dir) {
     fs::dir_create(fs::path(dir, paste0("shinylive-", version)))
   },
@@ -256,7 +211,6 @@ local_resolve_env <- function(
     write_versions_json(
       list(
         checked_at = now - hours_ago * 3600,
-        latest = versions[1],
         versions = versions
       ),
       dir
@@ -264,8 +218,12 @@ local_resolve_env <- function(
   }
   downloaded <- character(0)
   local_mocked_bindings(
-    fetch_latest_assets_version = function() stop("offline"),
-    fetch_assets_versions = function() stop("offline"),
+    fetch_assets_versions = function() {
+      if (!online) {
+        stop("offline")
+      }
+      versions
+    },
     assets_download = function(version, ..., dir) {
       downloaded <<- c(downloaded, version)
       download(version, dir = dir)
@@ -364,27 +322,64 @@ test_that("no match and no matching fallback errors with the known versions", {
   )
 })
 
-test_that("'latest' checks GitHub even when the list is fresh", {
+test_that("'latest' checks GitHub only when a check is due", {
   dir <- withr::local_tempdir()
   downloaded <- local_resolve_env(dir, c("0.10.16"))
+  add_local_assets(dir, "0.10.16")
+  calls <- 0
   local_mocked_bindings(
-    fetch_latest_assets_version = function() "0.11.0",
-    fetch_assets_versions = function() c("0.11.0", "0.10.16")
+    fetch_assets_versions = function() {
+      calls <<- calls + 1
+      c("0.11.0", "0.10.16")
+    }
   )
 
+  # Checked 1 hour ago: no network, like a series
+  expect_no_warning(
+    expect_equal(
+      resolve_assets_version("latest", dir = dir, now = now),
+      "0.10.16"
+    )
+  )
+  expect_equal(calls, 0)
+  expect_equal(downloaded(), character(0))
+
+  # A day later, the check is due
+  assets_version_reset()
+  later <- now + 24 * 3600
+  expect_equal(
+    resolve_assets_version("latest", dir = dir, now = later),
+    "0.11.0"
+  )
+  expect_equal(calls, 1)
+  expect_equal(downloaded(), "0.11.0")
+})
+
+test_that("'*' parses and resolves the same as 'latest'", {
+  star <- parse_assets_version("*")
+  expect_equal(star$kind, "latest")
+  expect_equal(star$value, "*")
+  expect_equal(star$prefix, integer(0))
+
+  dir <- withr::local_tempdir()
+  downloaded <- local_resolve_env(dir, c("0.11.0", "0.10.17"))
+  expect_equal(resolve_assets_version("*", dir = dir, now = now), "0.11.0")
+  assets_version_reset()
   expect_equal(resolve_assets_version("latest", dir = dir, now = now), "0.11.0")
   expect_equal(downloaded(), "0.11.0")
 })
 
 test_that("resolution is remembered for the R session", {
   dir <- withr::local_tempdir()
-  local_resolve_env(dir, c("0.10.16"))
+  local_resolve_env(dir, c("0.10.16"), hours_ago = 48)
   calls <- 0
   local_mocked_bindings(
-    fetch_latest_assets_version = function() {
+    fetch_assets_versions = function() {
       calls <<- calls + 1
       "0.10.16"
-    }
+    },
+    # Keep the check due
+    save_versions_json = function(...) invisible()
   )
 
   resolve_assets_version("latest", dir = dir, now = now)
@@ -430,7 +425,7 @@ test_that("assets_version_input() prefers explicit, then env var, then default",
 
 test_that("assets_version() resolves the default in the cache dir", {
   dir <- withr::local_tempdir()
-  local_resolve_env(dir, c("0.10.17", "0.10.16"))
+  local_resolve_env(dir, c("0.10.17", "0.10.16"), online = TRUE)
   local_mocked_bindings(assets_cache_dir = function() dir)
 
   expect_equal(assets_version(), "0.10.17")
@@ -442,7 +437,7 @@ test_that("assets_version() resolves the default in the cache dir", {
 
 test_that("assets_ensure() resolves a pattern before downloading", {
   dir <- withr::local_tempdir()
-  downloaded <- local_resolve_env(dir, c("0.10.17", "0.10.16"))
+  downloaded <- local_resolve_env(dir, c("0.10.17", "0.10.16"), online = TRUE)
 
   path <- assets_ensure(dir = dir)
   expect_equal(path, fs::path(dir, "shinylive-0.10.17"))
@@ -474,19 +469,6 @@ test_that("a read-only cache does not stop resolution", {
   expect_equal(v, "0.10.16")
 })
 
-test_that("a newly seen latest tag is kept when the release list fails", {
-  dir <- withr::local_tempdir()
-  local_mocked_bindings(
-    fetch_latest_assets_version = function() "0.10.17",
-    fetch_assets_versions = function() stop("HTTP 403 rate limit exceeded")
-  )
-  info <- check_versions_info(read_versions_json(dir), now = now)
-  expect_match(info$error, "403")
-  expect_true("0.10.17" %in% info$versions)
-  # Not stored as `latest`, so the next check fetches the full list
-  expect_null(info$latest)
-})
-
 test_that("a failed download with nothing downloaded tries the fallback", {
   dir <- withr::local_tempdir()
   downloaded <- local_resolve_env(
@@ -511,11 +493,10 @@ test_that("a failed download with nothing downloaded tries the fallback", {
 test_that("a failed check with no listed match warns the pick may be old", {
   dir <- withr::local_tempdir()
   downloaded <- local_resolve_env(dir)
-  # The latest tag was seen, but the release list was rate limited
+  # Only a newer series is listed, and the last check failed
   write_versions_json(
     list(
       checked_at = now - 2 * 3600,
-      latest = NULL,
       versions = "0.11.0",
       error = "HTTP 403 rate limit exceeded"
     ),
@@ -529,13 +510,12 @@ test_that("a failed check with no listed match warns the pick may be old", {
   expect_equal(v, SHINYLIVE_ASSETS_VERSION_FALLBACK)
 })
 
-test_that("a failed check with a listed match does not warn", {
+test_that("a failed check with a listed match still warns", {
   dir <- withr::local_tempdir()
   local_resolve_env(dir)
   write_versions_json(
     list(
-      checked_at = now - 2 * 3600,
-      latest = "0.10.17",
+      checked_at = now - 0.5 * 3600,
       versions = c("0.10.17", "0.10.16"),
       error = "Could not resolve host"
     ),
@@ -543,19 +523,55 @@ test_that("a failed check with a listed match does not warn", {
   )
   add_local_assets(dir, "0.10.17")
 
-  expect_no_warning(
-    expect_equal(
-      resolve_assets_version("0.10.*", dir = dir, now = now),
-      "0.10.17"
-    )
+  expect_warning(
+    v <- resolve_assets_version("0.10.*", dir = dir, now = now),
+    "failed: Could not resolve host"
   )
+  expect_equal(v, "0.10.17")
+})
+
+test_that("'latest' with no known release errors instead of using the fallback", {
+  dir <- withr::local_tempdir()
+  downloaded <- local_resolve_env(dir)
+  write_versions_json(
+    list(
+      checked_at = now - 2 * 3600,
+      versions = character(0),
+      error = "offline"
+    ),
+    dir
+  )
+
+  for (version in c("latest", "*")) {
+    assets_version_reset()
+    expect_error(
+      resolve_assets_version(version, dir = dir, now = now, download = FALSE),
+      "No Shinylive assets version matches"
+    )
+  }
+  expect_equal(downloaded(), character(0))
+})
+
+test_that("a failed 'latest' download does not try the fallback", {
+  dir <- withr::local_tempdir()
+  downloaded <- local_resolve_env(
+    dir,
+    "0.11.0",
+    download = function(version, dir) stop("HTTP 404 Not Found")
+  )
+
+  expect_error(
+    resolve_assets_version("latest", dir = dir, now = now),
+    "0.11.0"
+  )
+  expect_equal(downloaded(), "0.11.0")
 })
 
 test_that("check = FALSE reads versions.json without the network", {
   dir <- withr::local_tempdir()
   local_resolve_env(dir, c("0.10.17", "0.10.16"), hours_ago = 48)
   local_mocked_bindings(
-    fetch_latest_assets_version = function() stop("must not check")
+    fetch_assets_versions = function() stop("must not check")
   )
 
   expect_equal(
@@ -572,7 +588,7 @@ test_that("check = FALSE reads versions.json without the network", {
 
 test_that("assets_bundle_url() resolves a series", {
   dir <- withr::local_tempdir()
-  local_resolve_env(dir, c("0.10.17", "0.10.16"))
+  local_resolve_env(dir, c("0.10.17", "0.10.16"), online = TRUE)
 
   expect_equal(
     assets_bundle_url("0.10.*", dir = dir),
@@ -582,7 +598,7 @@ test_that("assets_bundle_url() resolves a series", {
 
 test_that("'latest' warns when its check fails", {
   dir <- withr::local_tempdir()
-  local_resolve_env(dir, c("0.10.17", "0.10.16"))
+  local_resolve_env(dir, c("0.10.17", "0.10.16"), hours_ago = 48)
   add_local_assets(dir, "0.10.17")
 
   expect_warning(
@@ -596,14 +612,10 @@ test_that("the check is skipped during CRAN checks", {
   dir <- withr::local_tempdir()
   withr::local_envvar(TESTTHAT = "true", NOT_CRAN = "false")
   local_mocked_bindings(
-    fetch_latest_assets_version = function() stop("must not check")
+    fetch_assets_versions = function() stop("must not check")
   )
 
-  expect_null(check_versions_info(
-    read_versions_json(dir),
-    force = TRUE,
-    now = now
-  ))
+  expect_null(check_versions_info(read_versions_json(dir), now = now))
   expect_false(fs::file_exists(versions_json_path(dir)))
 })
 
@@ -616,7 +628,7 @@ test_that("warn = FALSE skips the outside-default warning", {
 
 test_that("assets_bundle_url() and check_assets_url() do not download", {
   dir <- withr::local_tempdir()
-  downloaded <- local_resolve_env(dir, c("0.10.17", "0.10.16"))
+  downloaded <- local_resolve_env(dir, c("0.10.17", "0.10.16"), online = TRUE)
   local_mocked_bindings(assets_cache_dir = function() dir)
   local_mocked_bindings(
     req_perform = function(req, ...) {
@@ -633,7 +645,7 @@ test_that("assets_bundle_url() and check_assets_url() do not download", {
 
 test_that("quarto_ext info downloads the assets it reports", {
   dir <- withr::local_tempdir()
-  downloaded <- local_resolve_env(dir, c("0.10.17", "0.10.16"))
+  downloaded <- local_resolve_env(dir, c("0.10.17", "0.10.16"), online = TRUE)
   local_mocked_bindings(assets_cache_dir = function() dir)
 
   txt <- paste(
@@ -662,11 +674,10 @@ test_that("only quarto_ext info checks GitHub", {
   local_mocked_bindings(assets_cache_dir = function() dir)
   calls <- 0
   local_mocked_bindings(
-    fetch_latest_assets_version = function() {
+    fetch_assets_versions = function() {
       calls <<- calls + 1
-      "0.10.17"
-    },
-    fetch_assets_versions = function() c("0.10.17", "0.10.16")
+      c("0.10.17", "0.10.16")
+    }
   )
 
   expect_equal(quarto_assets_version(), "0.10.17")
@@ -686,7 +697,6 @@ test_that("the check is not saved until the chosen version is downloaded", {
   downloaded <- local_resolve_env(dir, c("0.10.16"), hours_ago = 48)
   add_local_assets(dir, "0.10.16")
   local_mocked_bindings(
-    fetch_latest_assets_version = function() "0.10.17",
     fetch_assets_versions = function() c("0.10.17", "0.10.16")
   )
 
@@ -713,12 +723,11 @@ test_that("a new check is saved when the chosen version is already local", {
   local_resolve_env(dir, c("0.10.16"), hours_ago = 48)
   add_local_assets(dir, c("0.10.16", "0.10.17"))
   local_mocked_bindings(
-    fetch_latest_assets_version = function() "0.10.17",
     fetch_assets_versions = function() c("0.10.17", "0.10.16")
   )
 
   resolve_assets_version("0.10.*", dir = dir, now = now, download = FALSE)
-  expect_equal(read_versions_json(dir)$latest, "0.10.17")
+  expect_equal(read_versions_json(dir)$versions, c("0.10.17", "0.10.16"))
 })
 
 test_that("a failed download saves the list without the newer matches", {
@@ -731,7 +740,6 @@ test_that("a failed download saves the list without the newer matches", {
   )
   add_local_assets(dir, "0.10.16")
   local_mocked_bindings(
-    fetch_latest_assets_version = function() "0.11.1",
     fetch_assets_versions = function() {
       c("0.11.1", "0.11.0", "0.10.18", "0.10.17", "0.10.16", "0.9.0")
     }
@@ -746,7 +754,6 @@ test_that("a failed download saves the list without the newer matches", {
   info <- read_versions_json(dir)
   # Other series are kept
   expect_equal(info$versions, c("0.11.1", "0.11.0", "0.10.16", "0.9.0"))
-  expect_null(info$latest)
   expect_match(info$error, "v0.10.18.*404")
   expect_equal(info$checked_at, now)
   # A failed download is retried within the hour, not the day
@@ -771,7 +778,6 @@ test_that("after a failed download, later Quarto commands keep the downloaded ve
   add_local_assets(dir, "0.10.16")
   local_mocked_bindings(assets_cache_dir = function() dir)
   local_mocked_bindings(
-    fetch_latest_assets_version = function() "0.10.17",
     fetch_assets_versions = function() c("0.10.17", "0.10.16")
   )
 
@@ -811,7 +817,6 @@ test_that("check = FALSE never writes versions.json", {
 test_that("drop_versions_newer_than() keeps other series and older matches", {
   info <- list(
     checked_at = now - 3600,
-    latest = "0.11.0",
     versions = c("0.11.0", "0.10.18", "0.10.17", "0.10.16")
   )
   out <- drop_versions_newer_than(
@@ -822,44 +827,60 @@ test_that("drop_versions_newer_than() keeps other series and older matches", {
     now = now
   )
   expect_equal(out$versions, c("0.11.0", "0.10.17", "0.10.16"))
-  expect_null(out$latest)
   expect_equal(out$error, "boom")
   expect_equal(out$checked_at, now)
 })
 
 # py-shinylive follow-ups -------------------------------------------------
 
-test_that("latest_tag_version() rejects tags that are not versions", {
-  base <- "https://github.com/posit-dev/shinylive/releases/tag/"
-  expect_equal(latest_tag_version(paste0(base, "v1")), "1")
-  expect_error(latest_tag_version(paste0(base, "v0.10.")), "latest")
-  expect_error(latest_tag_version(paste0(base, "v..")), "latest")
-})
-
-test_that("a new patch in an older series is missed until the latest tag changes", {
-  # Releases are assumed to only move forward. If this changes, update the
-  # check in `check_versions_info()` on purpose.
+test_that("a due check finds a new patch in an older series", {
   dir <- withr::local_tempdir()
   downloaded <- local_resolve_env(dir, hours_ago = 48)
-  write_versions_json(
-    list(
-      checked_at = now - 48 * 3600,
-      latest = "0.11.0",
-      versions = c("0.11.0", "0.10.16")
+  # Written by an older shinylive, with the newest release in `latest`
+  writeLines(
+    c(
+      "{",
+      '  "checked_at": "2026-11-18T12:00:00Z",',
+      '  "latest": "0.11.0",',
+      '  "versions": ["0.11.0", "0.10.17"]',
+      "}"
     ),
-    dir
+    versions_json_path(dir)
   )
   local_mocked_bindings(
-    fetch_latest_assets_version = function() "0.11.0",
-    # 0.10.17 came out after 0.11.0
-    fetch_assets_versions = function() c("0.11.0", "0.10.17", "0.10.16")
+    # 0.10.18 came out after 0.11.0
+    fetch_assets_versions = function() c("0.11.0", "0.10.18", "0.10.17")
   )
 
   expect_equal(
     resolve_assets_version("0.10.*", dir = dir, now = now),
-    "0.10.16"
+    "0.10.18"
   )
-  expect_equal(downloaded(), "0.10.16")
+  expect_equal(downloaded(), "0.10.18")
+})
+
+test_that("versions.json is written without `latest`, and an old file with it still reads", {
+  dir <- withr::local_tempdir()
+  writeLines(
+    c(
+      "{",
+      '  "checked_at": "2026-11-20T11:00:00Z",',
+      '  "latest": "0.11.0",',
+      '  "versions": ["0.11.0", "0.10.17"]',
+      "}"
+    ),
+    versions_json_path(dir)
+  )
+  info <- read_versions_json(dir)
+  expect_equal(info$checked_at, now - 3600)
+  expect_equal(info$versions, c("0.11.0", "0.10.17"))
+  expect_null(info$error)
+  expect_false("latest" %in% names(info))
+
+  write_versions_json(info, dir)
+  json <- jsonlite::read_json(versions_json_path(dir))
+  expect_false("latest" %in% names(json))
+  expect_equal(unlist(json$versions), c("0.11.0", "0.10.17"))
 })
 
 test_that("the error says why the fallback download failed", {
@@ -884,7 +905,7 @@ test_that("the error says why the fallback download failed", {
 
 test_that("the failed check warning says when GitHub is checked again", {
   dir <- withr::local_tempdir()
-  local_resolve_env(dir, c("0.10.17", "0.10.16"))
+  local_resolve_env(dir, c("0.10.17", "0.10.16"), hours_ago = 48)
   add_local_assets(dir, "0.10.17")
 
   expect_warning(

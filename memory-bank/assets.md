@@ -68,7 +68,8 @@ the cache, and reads files from it.
 ## Which version is used
 
 A version input is an exact version (`"0.10.16"`), a series (`"0.10.*"`,
-`"0.*"`: whole numbers and one trailing `.*`), or `"latest"`. Anything else
+`"0.*"`: whole numbers and one trailing `.*`), or `"latest"` (or `"*"`, the
+same thing; `spec$value` keeps what was typed). Anything else
 errors in `parse_assets_version()`.
 
 The input comes from (first wins): a non-`NULL` argument
@@ -84,17 +85,17 @@ an input into an exact version:
 
 - **Exact:** returned as is. Warns once per session if it is outside the
   default series.
-- **Series or `"latest"`:** runs the GitHub check if due (always for
-  `"latest"`), then takes the highest match from the `versions.json` list and
-  the downloaded folders. With no match, it uses
-  `SHINYLIVE_ASSETS_VERSION_FALLBACK` if that matches, else errors. If the
+- **Series or `"latest"`:** runs the GitHub check if due (`"latest"` is
+  treated like a series that matches every release), then takes the highest match from the `versions.json` list and
+  the downloaded folders. With no match, a series uses
+  `SHINYLIVE_ASSETS_VERSION_FALLBACK` if that matches, else errors.
+  `"latest"` never uses the fallback: with no match, it errors. If the
   pick is not downloaded and `download = TRUE`, it downloads it; if that
-  fails, it warns and uses the highest downloaded match. With none, it tries
-  to download the fallback version, and errors only if that fails too (the
-  error includes why the fallback failed).
-- If the check failed and no listed release matches (for example, GitHub
-  rate-limited the release list and only a newer series' latest tag is
-  known), it warns that the pick may be old. The warning names when the
+  fails, it warns and uses the highest downloaded match. With none, a series
+  tries to download the fallback version, and errors only if that fails too
+  (the error includes why the fallback failed).
+- If the last check failed, every series or `"latest"` pick warns that the
+  pick may be old, even when the saved list has a match. The warning names when the
   check failed and when GitHub is checked again (`checked_at +
   VERSIONS_RETRY_HOURS`). It repeats in every R process until the next check,
   on purpose: each process may use an old version.
@@ -102,30 +103,29 @@ an input into an exact version:
   uses it, and shows "unresolved (<reason>)" if resolution errors.
 - The result is remembered for the R session (`assets_version_memo`;
   `assets_version_reset()` clears it). So one `export()` or Quarto call does
-  at most one check. So `"latest"` is checked once per session, not on every
-  call.
+  at most one check.
 
 `assets_version()` is `resolve_assets_version()` of the env var or default,
 so it can use the network and download assets.
 
 ### versions.json and the GitHub check
 
-`versions.json` holds `checked_at` (UTC), `latest`, `versions`, and `error`
-when the last check (or the download after it) failed.
+`versions.json` holds `checked_at` (UTC), `versions`, and `error` when the
+last check (or the download after it) failed. Files written by older
+versions may also hold `latest`; it is ignored, and no longer written.
+(Older shinylive versions that read a file without `latest` treat it as
+changed and fetch the release list, which is fine.)
 `check_versions_info(info)` runs the check when: there is no (valid) file,
 the last good check is 24 or more hours old, the last failed check is 1 or
-more hours old, `checked_at` is in the future, or `force = TRUE`. It returns
-the new info and writes nothing.
+more hours old, or `checked_at` is in the future. It returns the new info
+and writes nothing.
 
-1. `fetch_latest_assets_version()`: HEAD request to
-   `github.com/posit-dev/shinylive/releases/latest`, reading the tag from the
-   redirect. Not the API, so no rate limit. 1 s connect, 3 s total timeout.
-2. Only if the tag differs from the stored `latest` (or the list is empty):
-   `fetch_assets_versions()` lists releases with `gh` (drafts and
-   prereleases skipped).
-3. Any error writes `error` and a new `checked_at` but keeps the old `latest`
-   and `versions`. A latest tag seen before the error is added to `versions`
-   (not to `latest`, so the next check fetches the full list).
+1. `fetch_assets_versions()` lists all releases with `gh` (drafts and
+   prereleases skipped), on every due check. So a new patch to an older
+   series (a backport) is found at the next check. `gh` uses `GITHUB_PAT`
+   when set, which raises the API rate limit.
+2. Any error writes `error` and a new `checked_at` but keeps the old
+   `versions`.
 
 **Rule: `versions.json` only names a version once it is downloaded.**
 Quarto's later commands (`check = FALSE`), in R and in py-shinylive (they
@@ -139,14 +139,13 @@ versions. So `resolve_assets_version()`:
   downloaded saves nothing, so the next call checks again.
 - after a failed download with a local fallback, saves
   `drop_versions_newer_than()`: the list without the releases matching the
-  spec that are newer than the version used (other series kept),
-  `latest = NULL` (so the next check fetches the full list), and `error` (so
-  the next check runs within the hour).
+  spec that are newer than the version used (other series kept), and
+  `error` (so the next check runs within the hour).
 - never writes with `check = FALSE`.
 - ignores a failed write (read-only cache). The old file follows the same
   rule, so later commands still pick a downloaded version.
 
-Both fetchers stop under `cran_is_testing()`, and `check_versions_info()`
+`fetch_assets_versions()` stops under `cran_is_testing()`, and `check_versions_info()`
 returns the old info then, so nothing is saved. The file is written to a
 temp file in the same folder, then renamed.
 
@@ -224,15 +223,10 @@ has no `dir` argument.
   table visibly. The roxygen now says this.
 - **`assets_version()` is not a constant.** It can change from day to day,
   can use the network, and can download assets. In tests, mock
-  `fetch_latest_assets_version`, `fetch_assets_versions`, and
-  `assets_download`, pass `dir=`, and call `assets_version_reset()`.
+  `fetch_assets_versions` and `assets_download`, pass `dir=`, and call
+  `assets_version_reset()`.
 - **Session memo hides changes.** After changing the env var or the cache in
   one R session, call `assets_version_reset()`.
-- **A backport release is missed** until the latest tag changes, because the
-  release list is only fetched when `latest` changes. This is on purpose:
-  releases only move forward, and an older series gets no new patch after a
-  newer series is out. A test in `test-assets_version.R` pins this, so a
-  change is on purpose.
 - **Callers that do not pass `dir` still use the real cache.** For example
   `assets_webr_r_version()` calls `assets_ensure(version)` with the default
   `dir`, and `export()` calls `assets_dir(version = assets_version)`.

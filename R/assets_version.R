@@ -3,11 +3,15 @@
 # A version input is one of:
 # * an exact version, such as `"0.10.16"`
 # * a series pattern, such as `"0.10.*"` (highest 0.10.x)
-# * `"latest"` (the newest release, checked on GitHub once per R session)
+# * `"latest"` or `"*"` (the newest release; a series that matches every
+#   release)
+#
+# Series and `"latest"` use the release list saved in `versions.json`, which is
+# fetched from GitHub again at most once a day.
 
 parse_assets_version <- function(x, arg = rlang::caller_arg(x)) {
   is_string <- is.character(x) && length(x) == 1 && !is.na(x)
-  if (is_string && identical(x, "latest")) {
+  if (is_string && x %in% c("latest", "*")) {
     return(list(kind = "latest", value = x, prefix = integer(0)))
   }
   if (is_string && grepl("^[0-9]+(\\.[0-9]+)*$", x)) {
@@ -24,7 +28,7 @@ parse_assets_version <- function(x, arg = rlang::caller_arg(x)) {
   ))
 }
 
-assets_version_hint <- "Use an exact version ({.val 0.10.16}), a series ({.val 0.10.*}), or {.val latest}."
+assets_version_hint <- "Use an exact version ({.val 0.10.16}), a series ({.val 0.10.*}), or {.val latest} (or {.val *})."
 
 version_parts <- function(x) {
   as.integer(strsplit(x, ".", fixed = TRUE)[[1]])
@@ -62,7 +66,6 @@ assets_version_matches <- function(versions, spec) {
 # Cached in the assets cache dir:
 # {
 #   "checked_at": "2026-11-20T17:03:00Z",
-#   "latest": "0.11.0",
 #   "versions": ["0.11.0", "0.10.17"],
 #   "error": "<reason>"            # only when the last check failed
 # }
@@ -97,7 +100,6 @@ read_versions_json <- function(dir) {
   }
   info <- list(
     checked_at = checked_at,
-    latest = if (is.character(json$latest)) json$latest,
     versions = if (is.character(json$versions)) json$versions else character(0)
   )
   info$error <- if (is.character(json$error)) json$error
@@ -108,7 +110,6 @@ write_versions_json <- function(info, dir) {
   fs::dir_create(dir)
   json <- list(
     checked_at = format(info$checked_at, VERSIONS_TIME_FORMAT, tz = "UTC"),
-    latest = jsonlite::unbox(info$latest),
     versions = I(as.character(info$versions))
   )
   if (!is.null(info$error)) {
@@ -141,41 +142,26 @@ versions_check_due <- function(info, now = Sys.time()) {
   hours >= wait
 }
 
-# Runs the GitHub check when due (or when `force = TRUE`) and returns the new
-# versions info, or `info` itself when no check is due. A failed check records
-# `error` but keeps the old versions. Nothing is saved; see
+# Fetches the full release list from GitHub when a check is due and returns
+# the new versions info, or `info` itself when no check is due. A failed check
+# records `error` but keeps the old versions. Nothing is saved; see
 # `save_versions_json()`.
-check_versions_info <- function(info, force = FALSE, now = Sys.time()) {
+check_versions_info <- function(info, now = Sys.time()) {
   # No network during CRAN checks
-  if (cran_is_testing() || (!force && !versions_check_due(info, now))) {
+  if (cran_is_testing() || !versions_check_due(info, now)) {
     return(info)
   }
 
-  latest <- NULL
-  new_info <- tryCatch(
-    {
-      latest <- fetch_latest_assets_version()
-      versions <- info$versions
-      # Fetch the full list only when the latest tag changes. This assumes
-      # releases only move forward: an older series gets no new patch release
-      # after a newer series is out.
-      if (!identical(latest, info$latest) || length(versions) == 0) {
-        versions <- fetch_assets_versions()
-      }
-      list(checked_at = now, latest = latest, versions = versions)
-    },
+  tryCatch(
+    list(checked_at = now, versions = fetch_assets_versions()),
     error = function(e) {
       list(
         checked_at = now,
-        # Keep the old `latest`, so the next check fetches the full list
-        latest = info$latest,
-        # A newly seen latest tag is still a known release
-        versions = unique(c(latest, info$versions, character(0))),
+        versions = info$versions %||% character(0),
         error = conditionMessage(e)
       )
     }
   )
-  new_info
 }
 
 # Saves `versions.json`, ignoring a read-only cache (such as in a Docker
@@ -188,22 +174,18 @@ save_versions_json <- function(info, dir) {
 }
 
 # Returns `info` without the releases matching `spec` that are newer than
-# `chosen`, as after they failed to download. `latest` is cleared, so the next
-# check (in `VERSIONS_RETRY_HOURS`, since `error` is set) fetches the full
-# list again.
+# `chosen`, as after they failed to download. Since `error` is set, the next
+# check runs in `VERSIONS_RETRY_HOURS`.
 drop_versions_newer_than <- function(info, spec, chosen, error, now) {
   versions <- info$versions
   newer <- assets_version_matches(versions, spec) &
     safe_numeric_version(versions) > safe_numeric_version(chosen)
   list(
     checked_at = now,
-    latest = NULL,
     versions = versions[!newer %in% TRUE],
     error = error
   )
 }
-
-assets_releases_url <- "https://github.com/posit-dev/shinylive/releases"
 
 check_network_allowed <- function(call = rlang::caller_env()) {
   if (cran_is_testing()) {
@@ -212,28 +194,6 @@ check_network_allowed <- function(call = rlang::caller_env()) {
       call = call
     )
   }
-}
-
-# Returns the newest release version, read from where
-# `<releases>/latest` redirects to. This is not the GitHub API, so it has no
-# rate limit.
-fetch_latest_assets_version <- function() {
-  check_network_allowed()
-  req <- httr2::request(paste0(assets_releases_url, "/latest"))
-  req <- httr2::req_method(req, "HEAD")
-  req <- httr2::req_timeout(req, 3)
-  req <- httr2::req_options(req, connecttimeout = 1)
-  resp <- httr2::req_perform(req)
-  latest_tag_version(httr2::resp_url(resp))
-}
-
-latest_tag_version <- function(url) {
-  if (!grepl("/releases/tag/v[0-9]+(\\.[0-9]+)*$", url)) {
-    cli::cli_abort(
-      "Can't find the latest Shinylive assets version in {.url {url}}."
-    )
-  }
-  sub("^.*/releases/tag/v", "", url)
 }
 
 # Returns all published (not draft, not prerelease) release versions.
@@ -335,7 +295,7 @@ resolve_assets_version <- function(
 
   saved_info <- read_versions_json(dir)
   info <- if (check) {
-    check_versions_info(saved_info, force = spec$kind == "latest", now = now)
+    check_versions_info(saved_info, now = now)
   } else {
     saved_info
   }
@@ -343,21 +303,17 @@ resolve_assets_version <- function(
   local_matches <- local[assets_version_matches(local, spec)]
   known <- unique(c(info$versions, local))
   matches <- known[assets_version_matches(known, spec)]
-  # The check (or the download after it) failed and no known release matches,
-  # so the result may be old. Every known release matches `"latest"`, so any
-  # failed check makes it old.
-  stale <- check &&
-    !is.null(info$error) &&
-    (spec$kind == "latest" ||
-      !any(assets_version_matches(info$versions, spec)))
+  # The check (or the download after it) failed, so the result may be old.
+  stale <- check && !is.null(info$error)
 
   if (length(matches) == 0) {
-    fallback <- SHINYLIVE_ASSETS_VERSION_FALLBACK
-    if (!assets_version_matches(fallback, spec)) {
+    fallback <- assets_fallback_for(spec)
+    if (is.null(fallback)) {
       cli::cli_abort(c(
         "No Shinylive assets version matches {.val {spec$value}}.",
         "i" = "Known versions: {.val {known}}",
-        "i" = "Pass an exact version instead, such as {.val {fallback}}."
+        "x" = if (stale) "The last check for releases failed: {info$error}",
+        "i" = "Pass an exact version instead, such as {.val {SHINYLIVE_ASSETS_VERSION_FALLBACK}}."
       ))
     }
     matches <- fallback
@@ -388,12 +344,12 @@ resolve_assets_version <- function(
       },
       error = function(e) {
         failed <- chosen
-        fallback <- SHINYLIVE_ASSETS_VERSION_FALLBACK
+        fallback <- assets_fallback_for(spec)
         fallback_error <- NULL
         if (
           length(local_matches) == 0 &&
-            chosen != fallback &&
-            assets_version_matches(fallback, spec)
+            !is.null(fallback) &&
+            chosen != fallback
         ) {
           fallback_error <- tryCatch(
             {
@@ -455,6 +411,17 @@ resolve_assets_version <- function(
 
   assets_version_memo[[key]] <- chosen
   chosen
+}
+
+# The fallback version, used when nothing else matches, but only for a series
+# that holds it. `"latest"` never uses it: with no known release, it is an
+# error.
+assets_fallback_for <- function(spec) {
+  fallback <- SHINYLIVE_ASSETS_VERSION_FALLBACK
+  if (spec$kind == "pattern" && assets_version_matches(fallback, spec)) {
+    return(fallback)
+  }
+  NULL
 }
 
 warn_outside_default <- function(version) {
