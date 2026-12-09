@@ -82,7 +82,7 @@
 <p><a href="https://github.com/posit-dev/py-shinylive" class="external-link">posit-dev/py-shinylive</a> is the Python version of this package. The two packages share:</p>
 <ul><li>the <code><a href="reference/quarto_ext.html">quarto_ext()</a></code> commands and the JSON they print, used by quarto-ext/shinylive for both <code>shinylive-r</code> and <code>shinylive-python</code> blocks;</li>
 <li>the assets cache folder, its <code>shinylive-&lt;version&gt;</code> folders, and its <code>versions.json</code> file;</li>
-<li>how the assets version is chosen: the <code>SHINYLIVE_ASSETS_VERSION</code> environment variable, and exact versions, series (<code>0.10.*</code>), and <code>latest</code>.</li>
+<li>how the assets version is chosen: the <code>SHINYLIVE_ASSETS_VERSION</code> environment variable, and exact versions, series (<code>0.11.*</code>), and <code>latest</code>.</li>
 </ul><p>When you add a feature or fix a bug, check whether py-shinylive needs the same change. Skip this for changes that only apply to R, such as finding the Wasm binaries of an app’s R packages. If py-shinylive needs it:</p>
 <ul><li>Open an issue in posit-dev/py-shinylive that links to your PR and says what to change. Or open the py-shinylive PR yourself.</li>
 <li>Link that issue or PR in your PR’s description.</li>

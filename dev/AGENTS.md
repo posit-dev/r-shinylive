@@ -92,7 +92,7 @@ the Python version of this package. The two packages share:
 - the assets cache folder, its `shinylive-<version>` folders, and its
   `versions.json` file;
 - how the assets version is chosen: the `SHINYLIVE_ASSETS_VERSION`
-  environment variable, and exact versions, series (`0.10.*`), and
+  environment variable, and exact versions, series (`0.11.*`), and
   `latest`.
 
 When you add a feature or fix a bug, check whether py-shinylive needs

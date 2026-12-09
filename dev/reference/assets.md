@@ -32,12 +32,12 @@ assets_version()
 
 - version:
 
-  The version of the assets: an exact version (`"0.10.16"`), a series
-  (`"0.10.*"`), or `"latest"` (or `"*"`). See
+  The version of the assets: an exact version (`"0.11.0"`), a series
+  (`"0.11.*"`), or `"latest"` (or `"*"`). See
   [`export()`](https://posit-dev.github.io/r-shinylive/dev/reference/export.md)
   for details. When `NULL` (the default), the `SHINYLIVE_ASSETS_VERSION`
   environment variable is used if set, and otherwise the default series
-  of this version of shinylive (`"0.10.*"`).
+  of this version of shinylive (`"0.11.*"`).
 
 - ...:
 
@@ -59,9 +59,9 @@ assets_version()
 - keep:
 
   In `assets_cleanup()`, the versions to keep: exact versions
-  (`"0.10.16"`) and series (`"0.10.*"`) or `"latest"`. For a series,
-  only the newest downloaded match is kept. Defaults to the default
-  series of this version of shinylive (`"0.10.*"`), plus the
+  (`"0.11.0"`) and series (`"0.11.*"`) or `"latest"`. For a series, only
+  the newest downloaded match is kept. Defaults to the default series of
+  this version of shinylive (`"0.11.*"`), plus the
   `SHINYLIVE_ASSETS_VERSION` environment variable if set.
 
 - versions:
@@ -107,7 +107,7 @@ Shinylive.
   and their associated paths, invisibly unless `quiet = TRUE`.
 
 - `assets_version()`: Returns the exact Shinylive assets version to use.
-  It is the newest release in the default series (`"0.10.*"`), checked
+  It is the newest release in the default series (`"0.11.*"`), checked
   on GitHub at most once a day, or the highest downloaded version when
   offline. If the `SHINYLIVE_ASSETS_VERSION` environment variable is
   set, it is used instead (an exact version, a series, or `"latest"`).

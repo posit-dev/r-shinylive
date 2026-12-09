@@ -84,23 +84,23 @@ export(
   The version of the Shinylive assets to use in the exported app. One
   of:
 
-  - A series, such as `"0.10.*"`: the newest matching release.
+  - A series, such as `"0.11.*"`: the newest matching release.
 
   - `"latest"` (or `"*"`): the newest release.
 
-  - An exact version, such as `"0.10.16"`. Use this for builds that must
+  - An exact version, such as `"0.11.0"`. Use this for builds that must
     repeat exactly.
 
   For a series or `"latest"`, GitHub is checked for new releases at most
   once a day (once an hour after a failed check). If the check fails,
   the newest known match (in the saved list or already downloaded) is
   used with a warning. If nothing matches, it is an error, except that
-  the default series falls back to `"0.10.16"`. To avoid the check, use
-  an exact version, such as `"0.10.16"`.
+  the default series falls back to `"0.11.0"`. To avoid the check, use
+  an exact version, such as `"0.11.0"`.
 
   When `NULL` (the default), the `SHINYLIVE_ASSETS_VERSION` environment
   variable is used if set, and otherwise the default series of this
-  version of shinylive (`"0.10.*"`). Versions outside the default series
+  version of shinylive (`"0.11.*"`). Versions outside the default series
   may not work with this release of shinylive. See the [shinylive asset
   releases](https://github.com/posit-dev/shinylive/releases) for the
   available versions.

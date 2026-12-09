@@ -6,7 +6,7 @@
 
 - Shinylive web assets are no longer pinned to one version per package
   release, so new assets releases no longer need a new version of
-  shinylive. By default, the newest release in the `0.10.*` series is
+  shinylive. By default, the newest release in the `0.11.*` series is
   used. GitHub is checked for new releases at most once a day (once an
   hour after a failed check), and the result is saved in `versions.json`
   in the assets cache folder once the chosen version is downloaded. If
@@ -16,11 +16,11 @@
   ([\#223](https://github.com/posit-dev/r-shinylive/issues/223)). The
   Quarto `info` command now downloads the assets it reports. Offline,
   the newest downloaded matching version is used. A new series, like
-  `0.11.*`, is only used by default after a shinylive update.
+  `0.12.*`, is only used by default after a shinylive update.
 
   `export(assets_version=)`, `assets_download(version=)`,
   `assets_ensure(version=)`, and the `SHINYLIVE_ASSETS_VERSION`
-  environment variable now accept an exact version (`"0.10.16"`), a
+  environment variable now accept an exact version (`"0.11.0"`), a
   series (`"0.11.*"`), or `"latest"` (or `"*"`; the newest release,
   checked like a series). Pin an exact version for builds that must
   repeat exactly, such as in CI.
@@ -58,8 +58,8 @@
     even when the saved list has a match. The warning says when the
     check failed and when GitHub is checked again.
   - A series or `"latest"` with no known match is an error, except that
-    the default series falls back to `"0.10.16"`. To avoid the GitHub
-    check, use an exact version, such as `"0.10.16"`.
+    the default series falls back to `"0.11.0"`. To avoid the GitHub
+    check, use an exact version, such as `"0.11.0"`.
   - The GitHub check gives up after a few seconds when GitHub can’t be
     reached, and fails right away when GitHub limits requests, instead
     of waiting for the limit to reset.
@@ -118,11 +118,11 @@
   skipping them
   ([\#216](https://github.com/posit-dev/r-shinylive/issues/216)).
 
-- Updated the default shinylive assets to
-  [v0.10.16](https://github.com/posit-dev/shinylive/releases/tag/v0.10.16),
+- The default shinylive assets series is now
+  [`0.11.*`](https://github.com/posit-dev/shinylive/releases/tag/v0.11.0),
   which bundles Shiny for Python
-  [v1.9.0](https://github.com/posit-dev/py-shiny/releases/tag/v1.9.0).
-  The bundled webR is unchanged at
+  [v1.9.0](https://github.com/posit-dev/py-shiny/releases/tag/v1.9.0) on
+  Pyodide 314.0.7 (Python 3.14), and webR
   [v0.6.0](https://github.com/r-wasm/webr/releases/tag/v0.6.0).
 
 - [`export()`](https://posit-dev.github.io/r-shinylive/dev/reference/export.md)
