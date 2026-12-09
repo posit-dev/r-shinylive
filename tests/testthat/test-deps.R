@@ -11,6 +11,7 @@ local_fake_assets <- function(version, env = parent.frame()) {
 }
 
 test_that("shinylive_common_dep_htmldep() uses `version`", {
+  local_test_assets_series()
   assets <- local_fake_assets("0.10.99")
 
   dep <- shinylive_common_dep_htmldep("base", version = "0.10.99")
@@ -26,6 +27,7 @@ test_that("shinylive_common_dep_htmldep() uses `version`", {
 })
 
 test_that("shinylive_common_dep_htmldep() defaults to the base dependency", {
+  local_test_assets_series()
   local_fake_assets("0.10.99")
   dep <- shinylive_common_dep_htmldep(version = "0.10.99")
   expect_equal(dep$scripts[[1]]$name, "shinylive/load-shinylive-sw.js")

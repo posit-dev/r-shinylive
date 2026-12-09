@@ -40,6 +40,7 @@ Results on this machine (assets 0.10.16 already cached):
 | `tests/testthat/test-packages.R` | Wasm package cache logic in `R/packages.R` (`prepare_wasm_metadata()`, `download_wasm_packages()`, `wasm_contrib_url()`), `parse_max_filesize()`, and the size limit staying the same, growing, or shrinking between runs. Fully mocked. |
 | `tests/testthat/test-quarto_ext.R` | `quarto_ext()` subcommands and their JSON output; offline `build_app_resources()` path and bad-binary checks. |
 | `tests/testthat/test-utils.R` | `unlink_path()` on files, folders, and links; `create_copy_fn(overwrite = TRUE)`; the "copies differ" message staying quiet. |
+| `tests/testthat/helper-assets-series.R` | `local_test_assets_series()` pins the default series to `"0.10.*"` and the fallback to `"0.10.16"`. `test-assets_version.R` calls it for the whole file, and offline tests in `test-assets.R` and `test-deps.R` that use made-up 0.10 versions call it per test. So moving the package to a new series needs no test changes. Tests that use real downloaded assets must not call it. |
 | `tests/testthat/apps/` | Test apps and the custom export template. |
 | `inst/WORDLIST` | Words the spelling check accepts. |
 

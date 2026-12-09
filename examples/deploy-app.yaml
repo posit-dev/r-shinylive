@@ -23,7 +23,7 @@ jobs:
     # with:
     #   app-dir: app
     #   shinylive-version: shinylive
-    #   assets-version: "0.10.16"
+    #   assets-version: "0.11.0"
     # Grant GITHUB_TOKEN the permissions required to make a Pages deployment
     permissions:
       pages: write # to deploy to Pages

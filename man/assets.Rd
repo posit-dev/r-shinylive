@@ -32,11 +32,11 @@ assets_info(quiet = FALSE)
 assets_version()
 }
 \arguments{
-\item{version}{The version of the assets: an exact version (\code{"0.10.16"}), a
-series (\code{"0.10.*"}), or \code{"latest"} (or \code{"*"}). See \code{\link[=export]{export()}} for
+\item{version}{The version of the assets: an exact version (\code{"0.11.0"}), a
+series (\code{"0.11.*"}), or \code{"latest"} (or \code{"*"}). See \code{\link[=export]{export()}} for
 details. When \code{NULL} (the default), the \code{SHINYLIVE_ASSETS_VERSION} environment
 variable is used if set, and otherwise the default series of this version
-of \pkg{shinylive} (\code{"0.10.*"}).}
+of \pkg{shinylive} (\code{"0.11.*"}).}
 
 \item{...}{Ignored.}
 
@@ -50,9 +50,9 @@ tarball may hold any matching version. For an exact version, the tarball
 must hold a \verb{shinylive-<version>} folder.}
 
 \item{keep}{In \code{assets_cleanup()}, the versions to keep: exact versions
-(\code{"0.10.16"}) and series (\code{"0.10.*"}) or \code{"latest"}. For a series, only
+(\code{"0.11.0"}) and series (\code{"0.11.*"}) or \code{"latest"}. For a series, only
 the newest downloaded match is kept. Defaults to the default series of
-this version of \pkg{shinylive} (\code{"0.10.*"}), plus the
+this version of \pkg{shinylive} (\code{"0.11.*"}), plus the
 \code{SHINYLIVE_ASSETS_VERSION} environment variable if set.}
 
 \item{versions}{The assets versions to remove.}
@@ -93,7 +93,7 @@ have been installed. Returns a table of installed asset versions and their
 associated paths, invisibly unless \code{quiet = TRUE}.
 
 \item \code{assets_version()}: Returns the exact Shinylive assets version to use. It is
-the newest release in the default series (\code{"0.10.*"}), checked on GitHub
+the newest release in the default series (\code{"0.11.*"}), checked on GitHub
 at most once a day, or the highest downloaded version when offline. If
 the \code{SHINYLIVE_ASSETS_VERSION} environment variable is set, it is used
 instead (an exact version, a series, or \code{"latest"}). The result is

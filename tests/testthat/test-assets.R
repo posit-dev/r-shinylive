@@ -44,6 +44,7 @@ test_that("the default assets use the expected webR R version", {
 })
 
 test_that("assets_dir() uses `dir`", {
+  local_test_assets_series()
   dir <- withr::local_tempdir()
   expect_equal(
     assets_dir("0.10.99", dir = dir),
@@ -52,6 +53,7 @@ test_that("assets_dir() uses `dir`", {
 })
 
 test_that("assets_ensure() downloads to and returns a path in `dir`", {
+  local_test_assets_series()
   dir <- withr::local_tempdir()
   local_mocked_bindings(
     assets_download = function(version, ..., dir, url) {
@@ -65,6 +67,7 @@ test_that("assets_ensure() downloads to and returns a path in `dir`", {
 })
 
 test_that("assets_dirs() skips entries that are not version folders", {
+  local_test_assets_series()
   dir <- withr::local_tempdir()
   fs::dir_create(fs::path(dir, c("shinylive-0.9.0", "shinylive-0.10.1")))
   fs::dir_create(fs::path(dir, "shinylive-dev"))
@@ -77,6 +80,7 @@ test_that("assets_dirs() skips entries that are not version folders", {
 })
 
 test_that("assets_info() works when no assets are installed", {
+  local_test_assets_series()
   dir <- withr::local_tempdir()
   assets_version_reset()
   withr::defer(assets_version_reset())
@@ -97,6 +101,7 @@ test_that("assets_info() works when no assets are installed", {
 })
 
 test_that("assets_ensure() shows the cache folder it creates", {
+  local_test_assets_series()
   dir <- fs::path(withr::local_tempdir(), "cache")
   local_mocked_bindings(
     assets_download = function(version, ..., dir, url) {
@@ -124,6 +129,7 @@ test_that("check_assets_url() returns FALSE for a missing release", {
 })
 
 test_that("assets_path_version() returns the version of an assets folder", {
+  local_test_assets_series()
   expect_equal(
     assets_path_version(c("/cache/shinylive-0.10.16", "shinylive-1.0.0")),
     c("0.10.16", "1.0.0")
@@ -133,6 +139,7 @@ test_that("assets_path_version() returns the version of an assets folder", {
 })
 
 test_that("assets_cleanup() keeps the newest of the default series only", {
+  local_test_assets_series()
   dir <- withr::local_tempdir()
   fs::dir_create(fs::path(
     dir,
@@ -149,6 +156,7 @@ test_that("assets_cleanup() keeps the newest of the default series only", {
 })
 
 test_that("assets_cleanup(keep=) takes exact versions and series", {
+  local_test_assets_series()
   dir <- withr::local_tempdir()
   fs::dir_create(fs::path(
     dir,
@@ -167,6 +175,7 @@ test_that("assets_cleanup(keep=) takes exact versions and series", {
 })
 
 test_that("assets_cleanup(keep=) rejects invalid values", {
+  local_test_assets_series()
   dir <- withr::local_tempdir()
   expect_error(assets_cleanup(keep = 1, dir = dir), "character")
   expect_error(assets_cleanup(keep = "0.10.x", dir = dir), "keep")
@@ -185,6 +194,7 @@ local_assets_tarball <- function(version, env = parent.frame()) {
 }
 
 test_that("assets_download() moves the extracted folder into place", {
+  local_test_assets_series()
   dir <- withr::local_tempdir()
   withr::local_options(shinylive.quiet = TRUE)
   tarball <- local_assets_tarball("0.10.99")
@@ -197,6 +207,7 @@ test_that("assets_download() moves the extracted folder into place", {
 })
 
 test_that("assets_download() leaves no partial folder when extracting fails", {
+  local_test_assets_series()
   dir <- withr::local_tempdir()
   withr::local_options(shinylive.quiet = TRUE)
   tarball <- local_assets_tarball("0.10.99")
@@ -216,6 +227,7 @@ test_that("assets_download() leaves no partial folder when extracting fails", {
 })
 
 test_that("assets_info() shows the default series and the last check", {
+  local_test_assets_series()
   dir <- withr::local_tempdir()
   assets_version_reset()
   withr::defer(assets_version_reset())
@@ -249,6 +261,7 @@ local_assets_repo <- function(env = parent.frame()) {
 }
 
 test_that("assets_install_copy() warns outside the default series", {
+  local_test_assets_series()
   dir <- withr::local_tempdir()
   repo <- local_assets_repo()
 
@@ -261,6 +274,7 @@ test_that("assets_install_copy() warns outside the default series", {
 })
 
 test_that("assets_cleanup() keeps what SHINYLIVE_ASSETS_VERSION selects", {
+  local_test_assets_series()
   dir <- withr::local_tempdir()
   fs::dir_create(fs::path(
     dir,
@@ -286,6 +300,7 @@ test_that("assets_cleanup() keeps what SHINYLIVE_ASSETS_VERSION selects", {
 })
 
 test_that("assets_download() keeps a folder another process just made", {
+  local_test_assets_series()
   dir <- withr::local_tempdir()
   withr::local_options(shinylive.quiet = TRUE)
   tarball <- local_assets_tarball("0.10.99")
@@ -307,6 +322,7 @@ test_that("assets_download() keeps a folder another process just made", {
 })
 
 test_that("assets_download() keeps a folder moved in just before its own move", {
+  local_test_assets_series()
   dir <- withr::local_tempdir()
   withr::local_options(shinylive.quiet = TRUE)
   tarball <- local_assets_tarball("0.10.99")
@@ -327,6 +343,7 @@ test_that("assets_download() keeps a folder moved in just before its own move", 
 })
 
 test_that("assets_download() still errors when the move fails", {
+  local_test_assets_series()
   dir <- withr::local_tempdir()
   withr::local_options(shinylive.quiet = TRUE)
   tarball <- local_assets_tarball("0.10.99")
@@ -357,6 +374,7 @@ test_that("assets_info() shows unresolved when nothing matches", {
 })
 
 test_that("assets_download() replaces a folder that existed before", {
+  local_test_assets_series()
   dir <- withr::local_tempdir()
   withr::local_options(shinylive.quiet = TRUE)
   tarball <- local_assets_tarball("0.10.99")
@@ -371,6 +389,7 @@ test_that("assets_download() replaces a folder that existed before", {
 })
 
 test_that("assets_cleanup() removes old temp files only", {
+  local_test_assets_series()
   dir <- withr::local_tempdir()
   withr::local_options(shinylive.quiet = TRUE)
   local_mocked_bindings(SHINYLIVE_ASSETS_VERSION_DEFAULT = "0.10.*")
@@ -388,6 +407,7 @@ test_that("assets_cleanup() removes old temp files only", {
 })
 
 test_that("assets_ensure(url=) and assets_download(url=) never use GitHub", {
+  local_test_assets_series()
   dir <- withr::local_tempdir()
   withr::local_options(shinylive.quiet = TRUE)
   withr::local_envvar(SHINYLIVE_ASSETS_VERSION = NA)
@@ -409,6 +429,7 @@ test_that("assets_ensure(url=) and assets_download(url=) never use GitHub", {
 })
 
 test_that("assets_ensure(url=) errors when an exact version is not in the tarball", {
+  local_test_assets_series()
   dir <- withr::local_tempdir()
   withr::local_options(shinylive.quiet = TRUE)
   url <- paste0("file://", local_assets_tarball("0.10.99"))
@@ -421,6 +442,7 @@ test_that("assets_ensure(url=) errors when an exact version is not in the tarbal
 })
 
 test_that("assets_download() fails a stalled download", {
+  local_test_assets_series()
   dir <- withr::local_tempdir()
   withr::local_options(shinylive.quiet = TRUE)
   local_mocked_bindings(
@@ -439,6 +461,7 @@ test_that("assets_download() fails a stalled download", {
 })
 
 test_that("a bad SHINYLIVE_ASSETS_VERSION names the env var", {
+  local_test_assets_series()
   dir <- withr::local_tempdir()
   withr::local_envvar(SHINYLIVE_ASSETS_VERSION = "0.10.x")
 

@@ -35,7 +35,7 @@ flowchart TD
   D --> G[write_app_json<br/>render export_template, write app.json]
 ```
 
-1. Resolve the assets version (an exact version, a series like `"0.10.*"`,
+1. Resolve the assets version (an exact version, a series like `"0.11.*"`,
    or `"latest"`) to an exact version and make sure it is in the cache.
 2. Copy the shared asset files into `destdir`. Files already there are not
    overwritten.
@@ -127,7 +127,7 @@ Other folders:
 ## Pitfalls
 
 - **Three version numbers.** `assets_version()` is the web assets version
-  (like `0.10.16`). `SHINYLIVE_R_VERSION` is this package's version. The webR
+  (like `0.11.0`). `SHINYLIVE_R_VERSION` is this package's version. The webR
   R version (like `4.6.0`) is a third one, read from the assets.
 - **`SHINYLIVE_ASSETS_VERSION` the env var beats the default series.** A stale
   env var in your shell makes tests and exports use another assets version.
