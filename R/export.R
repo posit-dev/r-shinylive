@@ -46,8 +46,9 @@
 #'   For a series or `"latest"`, GitHub is checked for new releases at most
 #'   once a day (once an hour after a failed check). If the check fails, the
 #'   newest known match (in the saved list or already downloaded) is used with
-#'   a warning. If nothing matches, it is an error. To avoid the check, use an
-#'   exact version, such as `"0.10.16"`.
+#'   a warning. If nothing matches, it is an error, except that the default
+#'   series falls back to `"0.10.16"`. To avoid the check, use an exact
+#'   version, such as `"0.10.16"`.
 #'
 #'   When `NULL` (the default), the `SHINYLIVE_ASSETS_VERSION` environment
 #'   variable is used if set, and otherwise the default series of this version

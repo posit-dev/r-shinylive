@@ -42,9 +42,12 @@
   * After a failed GitHub check, a series or `"latest"` always warns, even
     when the saved list has a match. The warning says when the check failed
     and when GitHub is checked again.
-  * A series or `"latest"` with no known match is an error; `"latest"` never
-    uses the fallback version. To avoid the GitHub check, use an exact
-    version, such as `"0.10.16"`.
+  * A series or `"latest"` with no known match is an error, except that the
+    default series falls back to `"0.10.16"`. To avoid the GitHub check, use
+    an exact version, such as `"0.10.16"`.
+  * The GitHub check gives up after a few seconds when GitHub can't be
+    reached, and fails right away when GitHub limits requests, instead of
+    waiting for the limit to reset.
 
 * `export()` and the Quarto extension now pick WebAssembly package binaries for
   the R version of the webR in the Shinylive assets being used. Before, they

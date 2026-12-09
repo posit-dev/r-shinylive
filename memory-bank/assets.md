@@ -120,10 +120,14 @@ the last good check is 24 or more hours old, the last failed check is 1 or
 more hours old, or `checked_at` is in the future. It returns the new info
 and writes nothing.
 
-1. `fetch_assets_versions()` lists all releases with `gh` (drafts and
-   prereleases skipped), on every due check. So a new patch to an older
-   series (a backport) is found at the next check. `gh` uses `GITHUB_PAT`
-   when set, which raises the API rate limit.
+1. `fetch_assets_versions()` lists all releases (drafts and prereleases
+   skipped), on every due check. So a new patch to an older series (a
+   backport) is found at the next check. It calls the API with httr2, not
+   `gh::gh()`: `gh::gh()` has no time limit (it sends `.timeout` as a query
+   parameter) and retries a rate limit until it resets (up to 10 minutes).
+   The request has a 3 second connect limit, a 10 second total limit, and no
+   retries. It sends the token from `gh::gh_token()` (`GITHUB_PAT`) when set,
+   which raises the API rate limit, and tries again without it after a 401.
 2. Any error writes `error` and a new `checked_at` but keeps the old
    `versions`.
 

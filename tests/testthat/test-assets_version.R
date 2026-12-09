@@ -191,6 +191,73 @@ test_that("the fetchers refuse to use the network during CRAN checks", {
   expect_error(fetch_assets_versions(), "CRAN")
 })
 
+releases_response <- function(tags, status = 200, headers = list()) {
+  body <- lapply(tags, function(tag) list(tag_name = tag))
+  httr2::response(
+    status_code = status,
+    headers = c(list(`Content-Type` = "application/json"), headers),
+    body = charToRaw(jsonlite::toJSON(body, auto_unbox = TRUE))
+  )
+}
+
+test_that("fetch_assets_versions() reads every page with short time limits", {
+  local_mocked_bindings(gh_token = function(...) "", .package = "gh")
+  reqs <- list()
+  httr2::local_mocked_responses(function(req) {
+    reqs[[length(reqs) + 1]] <<- req
+    if (grepl("[?&]page=1(&|$)", req$url)) {
+      releases_response(c(paste0("v0.9.", 1:99), "v0.10.0-rc"))
+    } else {
+      releases_response("v0.10.17")
+    }
+  })
+
+  versions <- fetch_assets_versions()
+  expect_length(versions, 100)
+  expect_equal(versions[100], "0.10.17")
+  expect_length(reqs, 2)
+  expect_equal(reqs[[1]]$options$timeout_ms, 10000)
+  expect_equal(reqs[[1]]$options$connecttimeout, 3)
+})
+
+test_that("fetch_assets_versions() never waits for a rate limit to reset", {
+  local_mocked_bindings(gh_token = function(...) "", .package = "gh")
+  reqs <- list()
+  # Mocked responses skip retries, so check the request's retry rule instead
+  local_mocked_bindings(
+    req_perform = function(req, ...) {
+      reqs[[length(reqs) + 1]] <<- req
+      releases_response(character(0), status = 403)
+    },
+    .package = "httr2"
+  )
+
+  expect_error(fetch_assets_versions(), "403")
+  expect_length(reqs, 1)
+  expect_null(reqs[[1]]$policies$retry_max_tries)
+  expect_null(reqs[[1]]$policies$retry_is_transient)
+})
+
+test_that("fetch_assets_versions() retries without a bad token", {
+  local_mocked_bindings(gh_token = function(...) "expired", .package = "gh")
+  auth <- character(0)
+  httr2::local_mocked_responses(function(req) {
+    header <- req$headers$Authorization
+    if (inherits(header, "weakref")) {
+      header <- rlang::wref_value(header)
+    }
+    auth <<- c(auth, header %||% "none")
+    if (is.null(req$headers$Authorization)) {
+      releases_response("v0.10.17")
+    } else {
+      releases_response(character(0), status = 401)
+    }
+  })
+
+  expect_equal(fetch_assets_versions(), "0.10.17")
+  expect_equal(auth, c("Bearer expired", "none"))
+})
+
 # Resolving a version -----------------------------------------------------
 
 local_resolve_env <- function(

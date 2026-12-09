@@ -197,14 +197,28 @@ check_network_allowed <- function(call = rlang::caller_env()) {
 }
 
 # Returns all published (not draft, not prerelease) release versions.
+# Uses httr2 instead of `gh::gh()`, which has no time limit and waits (up to 10
+# minutes) for a GitHub rate limit to reset.
 fetch_assets_versions <- function() {
   check_network_allowed()
-  releases <- gh::gh(
-    "/repos/posit-dev/shinylive/releases",
-    .limit = Inf,
-    .timeout = 10,
-    .progress = FALSE
-  )
+  token <- tryCatch(as.character(gh::gh_token()), error = function(e) "")
+  releases <- list()
+  page <- 1
+  repeat {
+    resp <- fetch_releases_page(page, token)
+    # An expired or wrong token fails, but public releases need no token
+    if (httr2::resp_status(resp) == 401 && nzchar(token)) {
+      token <- ""
+      resp <- fetch_releases_page(page, token)
+    }
+    httr2::resp_check_status(resp)
+    batch <- httr2::resp_body_json(resp)
+    releases <- c(releases, batch)
+    if (length(batch) < 100) {
+      break
+    }
+    page <- page + 1
+  }
   keep <- vapply(
     releases,
     function(r) !isTRUE(r$draft) && !isTRUE(r$prerelease),
@@ -213,6 +227,21 @@ fetch_assets_versions <- function() {
   tags <- vapply(releases[keep], function(r) r$tag_name, character(1))
   versions <- sub("^v", "", tags)
   versions[!is.na(safe_numeric_version(versions))]
+}
+
+assets_releases_api_url <- "https://api.github.com/repos/posit-dev/shinylive/releases"
+
+fetch_releases_page <- function(page, token) {
+  req <- httr2::request(assets_releases_api_url)
+  req <- httr2::req_url_query(req, per_page = 100, page = page)
+  req <- httr2::req_headers(req, Accept = "application/vnd.github+json")
+  req <- httr2::req_timeout(req, 10)
+  req <- httr2::req_options(req, connecttimeout = 3)
+  if (nzchar(token)) {
+    req <- httr2::req_auth_bearer_token(req, token)
+  }
+  req <- httr2::req_error(req, is_error = function(resp) FALSE)
+  httr2::req_perform(req)
 }
 
 
