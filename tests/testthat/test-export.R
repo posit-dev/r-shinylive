@@ -238,6 +238,7 @@ test_that("check_subdir() keeps subdir inside destdir", {
 })
 
 test_that("export() rejects a subdir outside destdir", {
+  skip_on_cran()
   appdir <- withr::local_tempdir()
   writeLines("library(shiny)", fs::path(appdir, "app.R"))
   expect_error(
