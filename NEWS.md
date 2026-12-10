@@ -1,5 +1,11 @@
 # shinylive (development version)
 
+## Bug fixes and minor improvements
+
+* The reusable `deploy-app.yaml` GitHub Actions workflow now installs
+  shinylive from CRAN by default (`shinylive-version: shinylive`), and its
+  `assets-version` input documents series such as `0.11.*`.
+
 # shinylive 0.6.0
 
 ## New features

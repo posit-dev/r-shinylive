@@ -1,6 +1,6 @@
 ---
 name: update-actions-tag
-description: Move the `actions-v1` git tag so callers of the reusable deploy-app workflow get the latest version. Use after a PR that changes `.github/workflows/deploy-app.yaml` or `examples/` merges to `main`, after the CRAN release that switches the `shinylive-version` default, or when asked to move, update or force-push `actions-v1`.
+description: Move the `actions-v1` git tag so callers of the reusable deploy-app workflow get the latest version. Use after a PR that changes `.github/workflows/deploy-app.yaml` or `examples/` merges to `main`, or when asked to move, update or force-push `actions-v1`.
 ---
 
 # Update the `actions-v1` tag
@@ -13,8 +13,6 @@ Move the tag after a PR merges to `main` and it changes:
 
 - `.github/workflows/deploy-app.yaml`: callers run the workflow from the tag.
 - `examples/deploy-app.yaml` or `examples/README.md`: new users copy these from the tag.
-
-Also move it after a CRAN release, once the `shinylive-version` input default is changed to `shinylive` (see `release_bullets()` in `R/release.R`).
 
 Do not move it for:
 
