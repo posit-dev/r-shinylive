@@ -41,7 +41,8 @@ not set.}
 of the output app's static assets. Logical, defaults to \code{TRUE}. The default
 value can be changed by setting the environment variable
 \code{SHINYLIVE_WASM_PACKAGES} to \code{TRUE} or \code{1} to enable, \code{FALSE}, \code{0}, or an
-empty string to disable.
+empty string to disable. (On Windows, a variable set to an empty string is
+removed, so the default is used.)
 
 The CRAN package \code{webr} is never included. webR has its own built-in
 package named \code{webr} (with functions like \code{webr::install()}), and it is

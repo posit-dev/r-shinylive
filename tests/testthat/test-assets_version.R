@@ -515,6 +515,8 @@ test_that("assets_ensure() resolves a pattern before downloading", {
 })
 
 test_that("an empty SHINYLIVE_ASSETS_VERSION warns and uses the default", {
+  # Windows removes a variable set to "", so it reads as unset there
+  skip_on_os("windows")
   withr::local_envvar(SHINYLIVE_ASSETS_VERSION = "")
   # Show the once-per-session warning every time
   withr::local_options(rlib_warning_verbosity = "verbose")

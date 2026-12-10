@@ -190,7 +190,8 @@ Dropping goes through `drop_too_large()` (inside `download_wasm_packages()`):
 the variable is not set). `"1"` maps to `TRUE`; `"0"` and an empty string map
 to `FALSE`. Anything else goes through `as.logical()`, so `TRUE`, `true`, `T`,
 `False`, `F` work. Anything that gives `NA` (`"yes"`, `"2"`) is an error that
-names the variable. In `export()` an explicit `wasm_packages`
+names the variable. On Windows, setting a variable to `""` removes it, so an
+empty value reads as unset and the default is used; the test skips there. In `export()` an explicit `wasm_packages`
 argument wins over the env var.
 
 ## Pitfalls

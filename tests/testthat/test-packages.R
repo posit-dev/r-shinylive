@@ -502,6 +502,8 @@ test_that("sys_env_wasm_packages() reads SHINYLIVE_WASM_PACKAGES", {
 })
 
 test_that("an empty SHINYLIVE_WASM_PACKAGES is the same as FALSE", {
+  # Windows removes a variable set to "", so it reads as unset there
+  skip_on_os("windows")
   withr::local_envvar(SHINYLIVE_WASM_PACKAGES = "")
   expect_false(sys_env_wasm_packages())
 })
