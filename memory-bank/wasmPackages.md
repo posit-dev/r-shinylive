@@ -189,7 +189,8 @@ Dropping goes through `drop_too_large()` (inside `download_wasm_packages()`):
 `sys_env_wasm_packages()` reads the env var (default `TRUE`). `"1"` and `"0"`
 map to `TRUE`/`FALSE`; anything else goes through `as.logical()`, so `TRUE`,
 `true`, `T`, `False`, `F` work. Anything that gives `NA` (`"yes"`, `"2"`, or
-an empty string) is an error. In `export()` an explicit `wasm_packages`
+an empty string) is an error on purpose, so a variable set by mistake is
+noticed. In `export()` an explicit `wasm_packages`
 argument wins over the env var.
 
 ## Pitfalls
