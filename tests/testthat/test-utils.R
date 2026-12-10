@@ -1,4 +1,5 @@
 test_that("unlink_path() removes files, folders, and links", {
+  skip_on_cran()
   dir <- withr::local_tempdir()
 
   file <- fs::file_create(fs::path(dir, "file.txt"))
@@ -18,6 +19,7 @@ test_that("unlink_path() removes files, folders, and links", {
 })
 
 test_that("create_copy_fn(overwrite = TRUE) replaces existing files", {
+  skip_on_cran()
   dir <- withr::local_tempdir()
   src <- fs::path(dir, "src.txt")
   dst <- fs::path(dir, "dst.txt")
@@ -31,6 +33,7 @@ test_that("create_copy_fn(overwrite = TRUE) replaces existing files", {
 })
 
 test_that("create_copy_fn() is silent about differing files when quiet", {
+  skip_on_cran()
   dir <- withr::local_tempdir()
   src <- fs::path(dir, "src.txt")
   dst <- fs::path(dir, "dst.txt")
@@ -57,6 +60,7 @@ test_that("full_path() resolves symlinks in the parent of a missing path", {
 })
 
 test_that("comparable_path() ignores case only on case-insensitive systems", {
+  skip_on_cran()
   dir <- withr::local_tempdir()
 
   local_mocked_bindings(is_case_insensitive_os = function() TRUE)
