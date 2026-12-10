@@ -10,7 +10,9 @@
 
 * An empty `SHINYLIVE_WASM_PACKAGES` environment variable now turns Wasm
   packages off, the same as `"FALSE"`, instead of giving an error. Other bad
-  values give a clearer error that names the variable (#233).
+  values give a clearer error that names the variable (#233). On Windows, a
+  variable set to an empty string is removed, so these two changes do not
+  apply there.
 
 * A cached Wasm package whose binary was deleted from the export folder is
   now downloaded again, instead of being left out while `metadata.rds` still
