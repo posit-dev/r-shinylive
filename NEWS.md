@@ -4,7 +4,23 @@
 
 * The reusable `deploy-app.yaml` GitHub Actions workflow now installs
   shinylive from CRAN by default (`shinylive-version: shinylive`), and its
-  `assets-version` input documents series such as `0.11.*`.
+  `assets-version` input documents series such as `0.11.*` (#238).
+
+* Empty app files are now written to `app.json` with `""` as their content,
+  instead of `[]`, so every file's content is a string (#232).
+
+* An empty `SHINYLIVE_ASSETS_VERSION` environment variable now warns (once
+  per session) before using the default assets version (#233).
+
+* An empty `SHINYLIVE_WASM_PACKAGES` environment variable now turns
+  WebAssembly packages off, the same as `"FALSE"`, instead of giving an error.
+  Other bad values give a clearer error that names the variable (#233). On
+  Windows, a variable set to an empty string is removed, so these two changes
+  do not apply there.
+
+* A cached WebAssembly package whose binary was deleted from the export
+  folder is now downloaded again, instead of being left out while
+  `metadata.rds` still lists it (#234).
 
 # shinylive 0.6.0
 

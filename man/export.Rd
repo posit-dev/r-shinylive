@@ -40,8 +40,9 @@ not set.}
 \item{wasm_packages}{Download and include binary WebAssembly packages as part
 of the output app's static assets. Logical, defaults to \code{TRUE}. The default
 value can be changed by setting the environment variable
-\code{SHINYLIVE_WASM_PACKAGES} to \code{TRUE} or \code{1} to enable, \code{FALSE} or \code{0} to
-disable.
+\code{SHINYLIVE_WASM_PACKAGES} to \code{TRUE} or \code{1} to enable, \code{FALSE}, \code{0}, or an
+empty string to disable. (On Windows, a variable set to an empty string is
+removed, so the default is used.)
 
 The CRAN package \code{webr} is never included. webR has its own built-in
 package named \code{webr} (with functions like \code{webr::install()}), and it is
@@ -52,7 +53,12 @@ uses, like \code{moonBook} or \code{rrtable}, are still included when your app u
 them directly.}
 
 \item{package_cache}{Cache downloaded binary WebAssembly packages. Defaults
-to \code{TRUE}.}
+to \code{TRUE}.
+
+Packages already in \code{destdir} are kept, even when the app no longer uses
+them, because several apps may share \code{destdir} (each in its own
+\code{subdir}). They are still included in the exported site. To leave out
+packages that no app uses, export to an empty \code{destdir}.}
 
 \item{max_filesize}{Maximum file size for bundling of WebAssembly package
 assets. Parsed by \code{\link[fs:fs_bytes]{fs::fs_bytes()}}. Defaults to \code{"100MB"}. The default

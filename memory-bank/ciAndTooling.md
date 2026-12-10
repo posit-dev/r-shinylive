@@ -47,7 +47,7 @@ Runs on push to `main` and `rc-**`, on PRs to `main`, and every Monday at
 
 Ubuntu only. Sets up R with `needs: check`, reads the assets version
 (resolved without downloading) into a step output, and caches
-`~/.cache/shinylive` with `actions/cache@v4` under the key
+`~/.cache/shinylive` with `actions/cache@v6` under the key
 `shinylive-assets-<version>`. Then runs `r-lib/actions/check-r-package@v2`
 with `TEST_ASSETS: "TRUE"` and `--as-cran`, and prints `testthat.Rout*` and
 `00install.out`.
@@ -85,7 +85,7 @@ reference, and `sessioninfo`; installs the app's packages with
 Pages artifact only on the default branch or on `schedule` events.
 
 `deploy` job: same condition, needs `pages: write` and `id-token: write`, uses
-`actions/deploy-pages@v4`. The caller must grant these permissions.
+`actions/deploy-pages@v5`. The caller must grant these permissions.
 
 ## test-deploy-app.yaml
 

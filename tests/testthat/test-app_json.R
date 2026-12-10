@@ -17,6 +17,27 @@ test_that("read_app_files() stores text that is not UTF-8 as binary", {
   expect_true(jsonlite::validate(json))
 })
 
+test_that("read_app_files() stores every file's content as a JSON string", {
+  appdir <- withr::local_tempdir()
+  writeLines("library(shiny)", fs::path(appdir, "app.R"))
+  file.create(fs::path(appdir, "empty.R"))
+  file.create(fs::path(appdir, "empty.bin"))
+  writeBin(as.raw(c(0x00, 0x01)), fs::path(appdir, "data.bin"))
+
+  files <- read_app_files(appdir, withr::local_tempdir())
+  parsed <- jsonlite::fromJSON(
+    jsonlite::toJSON(files, auto_unbox = TRUE),
+    simplifyVector = FALSE
+  )
+  contents <- lapply(parsed, `[[`, "content")
+  names(contents) <- vapply(parsed, `[[`, character(1), "name")
+  for (name in names(contents)) {
+    expect_type(contents[[name]], "character")
+    expect_length(contents[[name]], 1)
+  }
+  expect_equal(contents[["empty.R"]], "")
+})
+
 local_app <- function(dir) {
   fs::dir_create(dir)
   writeLines("library(shiny)", fs::path(dir, "app.R"))

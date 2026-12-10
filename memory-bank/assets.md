@@ -75,7 +75,7 @@ errors in `parse_assets_version()`.
 The input comes from (first wins): a non-`NULL` argument
 (`export(assets_version=)`, `assets_download(version=)`,
 `assets_ensure(version=)`, all `NULL` by default), the
-`SHINYLIVE_ASSETS_VERSION` env var (empty counts as unset), then
+`SHINYLIVE_ASSETS_VERSION` env var (empty warns once per session and uses the default; on Windows an empty variable is removed, so it reads as unset), then
 `SHINYLIVE_ASSETS_VERSION_DEFAULT`. See `assets_version_input()`, which
 also checks the env var and errors with "Bad `SHINYLIVE_ASSETS_VERSION`
 environment variable" (`assets_cleanup_keep_default()` uses it too).

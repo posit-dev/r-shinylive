@@ -18,8 +18,9 @@
 #' @param wasm_packages Download and include binary WebAssembly packages as part
 #'   of the output app's static assets. Logical, defaults to `TRUE`. The default
 #'   value can be changed by setting the environment variable
-#'   `SHINYLIVE_WASM_PACKAGES` to `TRUE` or `1` to enable, `FALSE` or `0` to
-#'   disable.
+#'   `SHINYLIVE_WASM_PACKAGES` to `TRUE` or `1` to enable, `FALSE`, `0`, or an
+#'   empty string to disable. (On Windows, a variable set to an empty string is
+#'   removed, so the default is used.)
 #'
 #'   The CRAN package `webr` is never included. webR has its own built-in
 #'   package named `webr` (with functions like `webr::install()`), and it is
@@ -30,6 +31,11 @@
 #'   them directly.
 #' @param package_cache Cache downloaded binary WebAssembly packages. Defaults
 #'   to `TRUE`.
+#'
+#'   Packages already in `destdir` are kept, even when the app no longer uses
+#'   them, because several apps may share `destdir` (each in its own
+#'   `subdir`). They are still included in the exported site. To leave out
+#'   packages that no app uses, export to an empty `destdir`.
 #' @param max_filesize Maximum file size for bundling of WebAssembly package
 #'   assets. Parsed by [fs::fs_bytes()]. Defaults to `"100MB"`. The default
 #'   value can be changed by setting the environment variable

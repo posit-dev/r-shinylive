@@ -285,6 +285,100 @@ test_that("matching binary is not re-downloaded while the repo lags", {
   expect_false(isTRUE(downloaded$called))
 })
 
+test_that("a cache hit downloads the binary again when it is missing on disk", {
+  skip_on_cran()
+  withr::local_options(shinylive.quiet = TRUE)
+  out <- withr::local_tempdir()
+  # A cache hit: the stored ref matches the installed version
+  pkg_subdir <- seed_packages_dir(out, "scales_1.4.0.tgz", "scales@1.4.0")
+  meta_file <- fs::path(out, "shinylive", "webr", "packages", "metadata.rds")
+  meta <- readRDS(meta_file)
+  meta$scales$assets <- wasm_asset("scales", "1.4.0")
+  saveRDS(meta, meta_file)
+  # Someone deletes the binary but keeps metadata.rds
+  fs::file_delete(fs::path(pkg_subdir, "scales_1.4.0.tgz"))
+
+  downloaded <- new.env()
+  mock_download_env(repo_version = "1.4.0", downloaded = downloaded)
+
+  suppressMessages(download_wasm_packages(
+    appdir = out,
+    destdir = out,
+    package_cache = TRUE,
+    max_filesize = "100MB",
+    r_version = "4.6.0"
+  ))
+
+  expect_true(isTRUE(downloaded$called))
+  expect_true(fs::file_exists(fs::path(pkg_subdir, "scales_1.4.0.tgz")))
+})
+
+test_that("a cache hit with the binary on disk does not download again", {
+  skip_on_cran()
+  withr::local_options(shinylive.quiet = TRUE)
+  out <- withr::local_tempdir()
+  pkg_subdir <- seed_packages_dir(out, "scales_1.4.0.tgz", "scales@1.4.0")
+  meta_file <- fs::path(out, "shinylive", "webr", "packages", "metadata.rds")
+  meta <- readRDS(meta_file)
+  meta$scales$assets <- wasm_asset("scales", "1.4.0")
+  saveRDS(meta, meta_file)
+
+  downloaded <- new.env()
+  mock_download_env(repo_version = "1.4.0", downloaded = downloaded)
+
+  suppressMessages(download_wasm_packages(
+    appdir = out,
+    destdir = out,
+    package_cache = TRUE,
+    max_filesize = "100MB",
+    r_version = "4.6.0"
+  ))
+
+  expect_false(isTRUE(downloaded$queried))
+  expect_false(isTRUE(downloaded$called))
+})
+
+test_that("packages the app no longer uses are kept in destdir", {
+  skip_on_cran()
+  withr::local_options(shinylive.quiet = TRUE)
+  out <- withr::local_tempdir()
+  # Another app that shares `destdir` downloaded `oldpkg`
+  pkg_dir <- fs::path(out, "shinylive", "webr", "packages")
+  fs::dir_create(fs::path(pkg_dir, "oldpkg"))
+  fs::file_create(fs::path(pkg_dir, "oldpkg", "oldpkg_1.0.0.tgz"))
+  saveRDS(
+    list(
+      oldpkg = list(
+        name = "oldpkg",
+        version = "1.0.0",
+        ref = "oldpkg@1.0.0",
+        cached = TRUE,
+        type = "package",
+        assets = wasm_asset("oldpkg", "1.0.0"),
+        path = "packages/oldpkg/oldpkg_1.0.0.tgz",
+        "_webr_r_version" = "4.6.0"
+      )
+    ),
+    fs::path(pkg_dir, "metadata.rds")
+  )
+
+  downloaded <- new.env()
+  # This app only uses `scales`
+  mock_download_env(repo_version = "1.4.0", downloaded = downloaded)
+
+  suppressMessages(download_wasm_packages(
+    appdir = out,
+    destdir = out,
+    package_cache = TRUE,
+    max_filesize = "100MB",
+    r_version = "4.6.0"
+  ))
+
+  metadata <- readRDS(fs::path(pkg_dir, "metadata.rds"))
+  expect_setequal(names(metadata), c("oldpkg", "scales"))
+  expect_true(fs::file_exists(fs::path(pkg_dir, "oldpkg", "oldpkg_1.0.0.tgz")))
+})
+
 test_that("binaries from another R version are deleted and re-downloaded", {
   skip_on_cran()
   withr::local_options(shinylive.quiet = TRUE)
@@ -485,4 +579,30 @@ test_that("a cached package over a smaller limit is dropped", {
   expect_length(meta$assets, 0)
   expect_null(meta$path)
   expect_equal(meta$dropped_size, 101)
+})
+
+test_that("sys_env_wasm_packages() reads SHINYLIVE_WASM_PACKAGES", {
+  withr::local_envvar(SHINYLIVE_WASM_PACKAGES = NA)
+  expect_true(sys_env_wasm_packages())
+
+  withr::local_envvar(SHINYLIVE_WASM_PACKAGES = "0")
+  expect_false(sys_env_wasm_packages())
+
+  withr::local_envvar(SHINYLIVE_WASM_PACKAGES = "1")
+  expect_true(sys_env_wasm_packages())
+
+  withr::local_envvar(SHINYLIVE_WASM_PACKAGES = "yes")
+  expect_error(sys_env_wasm_packages(), "SHINYLIVE_WASM_PACKAGES")
+})
+
+test_that("an empty SHINYLIVE_WASM_PACKAGES is the same as FALSE", {
+  # Windows removes a variable set to "", so it reads as unset there
+  skip_on_os("windows")
+  withr::local_envvar(SHINYLIVE_WASM_PACKAGES = "")
+  expect_false(sys_env_wasm_packages())
+})
+
+test_that("a bad SHINYLIVE_WASM_PACKAGES errors and names the variable", {
+  withr::local_envvar(SHINYLIVE_WASM_PACKAGES = "yes")
+  expect_snapshot(sys_env_wasm_packages(), error = TRUE)
 })

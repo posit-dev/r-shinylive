@@ -181,15 +181,16 @@ Dropping goes through `drop_too_large()` (inside `download_wasm_packages()`):
   `dropped_size` is saved, and the entry stays `cached = TRUE`;
 - otherwise, `cli::cli_abort()` comes *before* any delete, so the files and
   `metadata.rds` stay as they were. Deleting first would leave
-  `metadata.rds` listing files that are gone, and a cache hit never checks
-  that files exist.
+  `metadata.rds` listing files that are gone.
 
 ## SHINYLIVE_WASM_PACKAGES
 
-`sys_env_wasm_packages()` reads the env var (default `TRUE`). `"1"` and `"0"`
-map to `TRUE`/`FALSE`; anything else goes through `as.logical()`, so `TRUE`,
-`true`, `T`, `False`, `F` work. Anything that gives `NA` (`"yes"`, `"2"`, or
-an empty string) is an error. In `export()` an explicit `wasm_packages`
+`sys_env_wasm_packages()` reads the env var (default `TRUE`, used only when
+the variable is not set). `"1"` maps to `TRUE`; `"0"` and an empty string map
+to `FALSE`. Anything else goes through `as.logical()`, so `TRUE`, `true`, `T`,
+`False`, `F` work. Anything that gives `NA` (`"yes"`, `"2"`) is an error that
+names the variable. On Windows, setting a variable to `""` removes it, so an
+empty value reads as unset and the default is used; the test skips there. In `export()` an explicit `wasm_packages`
 argument wins over the env var.
 
 ## Pitfalls
@@ -197,10 +198,16 @@ argument wins over the env var.
 - `drop_too_large()` reads `size` before deleting the folder. R arguments
   are lazy, so passing `fs::file_size(path)` and using it after the delete
   gives `NA`.
-- A cache hit never checks that files exist on disk. If someone deletes
-  `packages/<pkg>/` but keeps `metadata.rds`, the package stays missing.
+- Before `prepare_wasm_metadata()`, a cached entry whose `assets` files are
+  not all in `packages/<pkg>/` is marked `cached = FALSE`, so a deleted
+  binary is looked up and downloaded again.
 - Packages the app no longer uses stay in `metadata.rds` and on disk (the
-  merge keeps old entries), so they are still shipped with the export.
+  merge keeps old entries), so they are still shipped with the export. This
+  is by design: several apps can share one `destdir` (`export()` with
+  different `subdir`s, and every app in a Quarto project), so removing
+  packages one app doesn't use would remove another app's packages. The
+  `export(package_cache=)` docs say to export to an empty `destdir` to drop
+  them.
 - `parse_max_filesize("")` (an empty env var) and strings `fs::fs_bytes()`
   can't read (like `"+1GB"`) warn and fall back to 100MB. They do not turn
   the limit off.

@@ -540,12 +540,21 @@ test_that("assets_ensure() resolves a pattern before downloading", {
   expect_equal(downloaded(), "0.10.17")
 })
 
-test_that("an empty SHINYLIVE_ASSETS_VERSION is treated as unset", {
+test_that("an empty SHINYLIVE_ASSETS_VERSION warns and uses the default", {
+  # Windows removes a variable set to "", so it reads as unset there
+  skip_on_os("windows")
   withr::local_envvar(SHINYLIVE_ASSETS_VERSION = "")
-  expect_equal(
-    assets_version_input(NULL),
-    SHINYLIVE_ASSETS_VERSION_DEFAULT
-  )
+  # Show the once-per-session warning every time
+  withr::local_options(rlib_warning_verbosity = "verbose")
+  expect_snapshot(version <- assets_version_input(NULL))
+  expect_equal(version, SHINYLIVE_ASSETS_VERSION_DEFAULT)
+})
+
+test_that("an unset SHINYLIVE_ASSETS_VERSION uses the default without a warning", {
+  withr::local_envvar(SHINYLIVE_ASSETS_VERSION = NA)
+  withr::local_options(rlib_warning_verbosity = "verbose")
+  expect_no_warning(version <- assets_version_input(NULL))
+  expect_equal(version, SHINYLIVE_ASSETS_VERSION_DEFAULT)
 })
 
 # Review fixes ------------------------------------------------------------
