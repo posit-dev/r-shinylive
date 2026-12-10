@@ -181,8 +181,7 @@ Dropping goes through `drop_too_large()` (inside `download_wasm_packages()`):
   `dropped_size` is saved, and the entry stays `cached = TRUE`;
 - otherwise, `cli::cli_abort()` comes *before* any delete, so the files and
   `metadata.rds` stay as they were. Deleting first would leave
-  `metadata.rds` listing files that are gone, and a cache hit never checks
-  that files exist.
+  `metadata.rds` listing files that are gone.
 
 ## SHINYLIVE_WASM_PACKAGES
 
@@ -197,8 +196,9 @@ argument wins over the env var.
 - `drop_too_large()` reads `size` before deleting the folder. R arguments
   are lazy, so passing `fs::file_size(path)` and using it after the delete
   gives `NA`.
-- A cache hit never checks that files exist on disk. If someone deletes
-  `packages/<pkg>/` but keeps `metadata.rds`, the package stays missing.
+- Before `prepare_wasm_metadata()`, a cached entry whose `assets` files are
+  not all in `packages/<pkg>/` is marked `cached = FALSE`, so a deleted
+  binary is looked up and downloaded again.
 - Packages the app no longer uses stay in `metadata.rds` and on disk (the
   merge keeps old entries), so they are still shipped with the export.
 - `parse_max_filesize("")` (an empty env var) and strings `fs::fs_bytes()`

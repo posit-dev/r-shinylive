@@ -460,6 +460,15 @@ download_wasm_packages <- function(
     if (isTRUE(prev_meta$dropped_size <= max_filesize)) {
       prev_meta$cached <- FALSE
     }
+    # A cached package whose binary was deleted is downloaded again
+    prev_files <- vapply(
+      prev_meta$assets %||% list(),
+      function(asset) asset$filename,
+      character(1)
+    )
+    if (!all(fs::file_exists(fs::path(pkg_subdir, prev_files)))) {
+      prev_meta$cached <- FALSE
+    }
     # Create package ref and lookup download URLs
     meta <- prepare_wasm_metadata(pkg, prev_meta, r_version)
     meta[["_webr_r_version"]] <- r_version
