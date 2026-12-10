@@ -34,6 +34,13 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="shinylive-development-version">shinylive (development version)<a class="anchor" aria-label="anchor" href="#shinylive-development-version"></a></h2>
+<div class="section level3">
+<h3 id="bug-fixes-and-minor-improvements-development-version">Bug fixes and minor improvements<a class="anchor" aria-label="anchor" href="#bug-fixes-and-minor-improvements-development-version"></a></h3>
+<ul><li><p>Empty app files are now written to <code>app.json</code> with <code>""</code> as their content, instead of <code>[]</code>, so every file’s content is a string (<a href="https://github.com/posit-dev/r-shinylive/issues/232" class="external-link">#232</a>).</p></li>
+<li><p>An empty <code>SHINYLIVE_ASSETS_VERSION</code> environment variable now warns (once per session) before using the default assets version (<a href="https://github.com/posit-dev/r-shinylive/issues/233" class="external-link">#233</a>).</p></li>
+<li><p>An empty <code>SHINYLIVE_WASM_PACKAGES</code> environment variable now turns WebAssembly packages off, the same as <code>"FALSE"</code>, instead of giving an error. Other bad values give a clearer error that names the variable (<a href="https://github.com/posit-dev/r-shinylive/issues/233" class="external-link">#233</a>). On Windows, a variable set to an empty string is removed, so these two changes do not apply there.</p></li>
+<li><p>A cached WebAssembly package whose binary was deleted from the export folder is now downloaded again, instead of being left out while <code>metadata.rds</code> still lists it (<a href="https://github.com/posit-dev/r-shinylive/issues/234" class="external-link">#234</a>).</p></li>
+</ul></div>
 </div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.6.0" id="shinylive-060">shinylive 0.6.0<a class="anchor" aria-label="anchor" href="#shinylive-060"></a></h2>
