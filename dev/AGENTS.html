@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="index.html">shinylive</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.5.0.9000</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.6.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -72,6 +72,8 @@
 <strong>Quiet output:</strong> use the wrappers in <code>R/cli.R</code> (<code>cli_alert_info()</code>, <code>cli_progress_step()</code>, …) instead of calling <code>cli::</code> directly for progress messages. Wrap a function body with <code>local_quiet(quiet)</code> to honor a <code>quiet</code> argument. Warnings and errors still use <code><a href="https://cli.r-lib.org/reference/cli_abort.html" class="external-link">cli::cli_warn()</a></code> and <code><a href="https://cli.r-lib.org/reference/cli_abort.html" class="external-link">cli::cli_abort()</a></code>.</li>
 <li>
 <strong>No user cache writes during CRAN tests:</strong> <code>assets_cache_dir()</code> stops when <code>cran_is_testing()</code> is true. Guard any new code that writes to a user cache the same way.</li>
+<li>
+<strong>Skip disk and network tests on CRAN:</strong> start any test that uses the disk (even <code><a href="https://withr.r-lib.org/reference/with_tempfile.html" class="external-link">withr::local_tempdir()</a></code>) or the network (even faked) with <code>skip_on_cran()</code>. Only tests with neither run on CRAN. Run the tests in CRAN mode too: <code>NOT_CRAN=false Rscript -e 'devtools::test()'</code>.</li>
 <li>
 <strong>Environment variables</strong> change defaults: <code>SHINYLIVE_ASSETS_VERSION</code>, <code>SHINYLIVE_WASM_PACKAGES</code>, <code>SHINYLIVE_DEFAULT_MAX_FILESIZE</code>, and <code>SHINYLIVE_DOWNLOAD_WASM_CORE_PACKAGES</code>. Document new ones in the roxygen docs of the function they change.</li>
 <li>
