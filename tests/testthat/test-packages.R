@@ -527,3 +527,29 @@ test_that("a cached package over a smaller limit is dropped", {
   expect_null(meta$path)
   expect_equal(meta$dropped_size, 101)
 })
+
+test_that("sys_env_wasm_packages() reads SHINYLIVE_WASM_PACKAGES", {
+  withr::local_envvar(SHINYLIVE_WASM_PACKAGES = NA)
+  expect_true(sys_env_wasm_packages())
+
+  withr::local_envvar(SHINYLIVE_WASM_PACKAGES = "0")
+  expect_false(sys_env_wasm_packages())
+
+  withr::local_envvar(SHINYLIVE_WASM_PACKAGES = "1")
+  expect_true(sys_env_wasm_packages())
+
+  withr::local_envvar(SHINYLIVE_WASM_PACKAGES = "yes")
+  expect_error(sys_env_wasm_packages(), "SHINYLIVE_WASM_PACKAGES")
+})
+
+test_that("an empty SHINYLIVE_WASM_PACKAGES is the same as FALSE", {
+  # Windows removes a variable set to "", so it reads as unset there
+  skip_on_os("windows")
+  withr::local_envvar(SHINYLIVE_WASM_PACKAGES = "")
+  expect_false(sys_env_wasm_packages())
+})
+
+test_that("a bad SHINYLIVE_WASM_PACKAGES errors and names the variable", {
+  withr::local_envvar(SHINYLIVE_WASM_PACKAGES = "yes")
+  expect_snapshot(sys_env_wasm_packages(), error = TRUE)
+})

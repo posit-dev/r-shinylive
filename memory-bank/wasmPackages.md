@@ -186,10 +186,12 @@ Dropping goes through `drop_too_large()` (inside `download_wasm_packages()`):
 
 ## SHINYLIVE_WASM_PACKAGES
 
-`sys_env_wasm_packages()` reads the env var (default `TRUE`). `"1"` and `"0"`
-map to `TRUE`/`FALSE`; anything else goes through `as.logical()`, so `TRUE`,
-`true`, `T`, `False`, `F` work. Anything that gives `NA` (`"yes"`, `"2"`, or
-an empty string) is an error. In `export()` an explicit `wasm_packages`
+`sys_env_wasm_packages()` reads the env var (default `TRUE`, used only when
+the variable is not set). `"1"` maps to `TRUE`; `"0"` and an empty string map
+to `FALSE`. Anything else goes through `as.logical()`, so `TRUE`, `true`, `T`,
+`False`, `F` work. Anything that gives `NA` (`"yes"`, `"2"`) is an error that
+names the variable. On Windows, setting a variable to `""` removes it, so an
+empty value reads as unset and the default is used; the test skips there. In `export()` an explicit `wasm_packages`
 argument wins over the env var.
 
 ## Pitfalls

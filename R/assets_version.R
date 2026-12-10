@@ -262,8 +262,22 @@ assets_version_input <- function(version = NULL) {
   if (!is.null(version)) {
     return(version)
   }
-  env <- Sys.getenv("SHINYLIVE_ASSETS_VERSION")
+  env <- Sys.getenv("SHINYLIVE_ASSETS_VERSION", unset = NA)
+  if (is.na(env)) {
+    return(SHINYLIVE_ASSETS_VERSION_DEFAULT)
+  }
   if (!nzchar(env)) {
+    # Likely set by mistake, so say so. Only once, since this runs many times
+    # during one export.
+    cli::cli_warn(
+      c(
+        "The {.envvar SHINYLIVE_ASSETS_VERSION} environment variable is empty.",
+        "i" = "Using the default version, {.val {SHINYLIVE_ASSETS_VERSION_DEFAULT}}. Unset the variable to remove this warning."
+      ),
+      .frequency = "once",
+      .frequency_id = "shinylive_empty_assets_version",
+      call = NULL
+    )
     return(SHINYLIVE_ASSETS_VERSION_DEFAULT)
   }
   # Check it here, so the error says where the bad value came from
