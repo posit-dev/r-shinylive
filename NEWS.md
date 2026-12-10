@@ -30,6 +30,9 @@
 
 ## Bug fixes and minor improvements
 
+* Empty app files are now written to `app.json` with `""` as their content,
+  instead of `[]`, so every file's content is a string.
+
 * Shinylive assets fixes, to match py-shinylive (#225):
   * `assets_ensure(url=)` and `assets_download(url=)`, such as for a mirror,
     no longer contact GitHub. The version comes from `versions.json` and the
