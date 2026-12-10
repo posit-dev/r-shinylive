@@ -141,6 +141,11 @@ read_app_files <- function(
 
         # Get file content
         file_content <- try(brio::read_file(cur_path), silent = TRUE)
+        # `brio::read_file()` gives `character(0)` for an empty file, which
+        # would be written to app.json as `[]` instead of a string
+        if (identical(file_content, character(0))) {
+          file_content <- ""
+        }
         # Text that is not valid UTF-8 (like latin1) would make app.json
         # invalid, so it is stored as binary
         if (
