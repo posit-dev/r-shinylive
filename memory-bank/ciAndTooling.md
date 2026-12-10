@@ -1,6 +1,6 @@
 ---
 title: "CI, workflows, and repo tooling"
-description: "What the GitHub Actions workflows do (R-CMD-check.yaml jobs, the reusable deploy-app.yaml and its test), the actions-v1 tag, examples/, release helpers (release_bullets(), NEWS.md, cran-comments.md, revdep/), air formatting, pkgdown, local/ dev apps, and .Rbuildignore. Read before changing a workflow, releasing, or adding top-level files."
+description: "What the GitHub Actions workflows do (R-CMD-check.yaml jobs, the reusable deploy-app.yaml and its test), the actions-v1 tag, examples/, release helpers (NEWS.md, cran-comments.md, revdep/), air formatting, pkgdown, local/ dev apps, and .Rbuildignore. Read before changing a workflow, releasing, or adding top-level files."
 ---
 
 # CI, workflows, and repo tooling
@@ -25,7 +25,6 @@ The repo has three workflows in `.github/workflows/`:
 | `.github/deploy-app-test/app.R` | Small app exported by the PR test. |
 | `examples/deploy-app.yaml`, `examples/README.md` | Caller example users copy with `usethis::use_github_action()`. |
 | `.agents/skills/update-actions-tag/SKILL.md` | How and when to move `actions-v1`. |
-| `R/release.R` | `release_bullets()` for `usethis::use_release_issue()`. |
 | `NEWS.md`, `cran-comments.md`, `revdep/` | Release notes and CRAN submission files. |
 | `air.toml`, `.vscode/` | air formatter config (empty file, so defaults) and editor settings. |
 | `_pkgdown.yml` | pkgdown site config. |
@@ -76,8 +75,8 @@ shinylive `main` after a change had merged there.
 |---|---|---|
 | `cache-version` | `"1"` | Passed to `setup-r-package`; change it to bust the R package cache. No description. |
 | `app-dir` | `"."` | Folder with the app, relative to the repo root. |
-| `shinylive-version` | `"posit-dev/r-shinylive"` | pak reference for the shinylive R package. A TODO says to switch to `shinylive` (CRAN) after the next CRAN release. |
-| `assets-version` | `""` | Empty passes `NULL` to `export()`, so the installed package picks the version (with the dev package, the newest release in its series; the input description still says "default version" until the release bullet is done); a version or series such as `0.10.*` is passed through; `latest` asks `gh api` for the newest posit-dev/shinylive release. A leading `v` is removed. |
+| `shinylive-version` | `"shinylive"` | pak reference for the shinylive R package (CRAN by default). |
+| `assets-version` | `""` | Empty passes `NULL` to `export()`, so the installed package picks the version (the newest release in its series, in shinylive 0.6.0 and later); a version or series such as `0.10.*` is passed through; `latest` asks `gh api` for the newest posit-dev/shinylive release. A leading `v` is removed. |
 
 `build` job: checkout, `setup-r-package` with `renv`, the shinylive
 reference, and `sessioninfo`; installs the app's packages with
@@ -114,16 +113,6 @@ for assets bumps or R-only changes.
 
 ## Release helpers
 
-- `release_bullets()` in `R/release.R` (internal) adds two checklist items to
-  `usethis::use_release_issue()`. Both wait until CRAN accepts the release,
-  then end with moving `actions-v1`:
-  - Change the `shinylive-version` default in `deploy-app.yaml` to
-    `shinylive`.
-  - Update the `assets-version` input description in `deploy-app.yaml` and
-    the comment in `examples/deploy-app.yaml` for floating assets versions
-    ([posit-dev/r-shinylive#218](https://github.com/posit-dev/r-shinylive/issues/218)):
-    an empty value uses the newest release in the package's series, and a
-    series such as `0.11.*` is accepted.
 - `NEWS.md`: `# shinylive (development version)` at the top, then
   `## Bug fixes and minor improvements` (also `## New features`,
   `## Lifecycle changes`, `## Bug fixes` in older releases). Bullets start

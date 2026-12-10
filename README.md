@@ -95,11 +95,11 @@ jobs:
       app-dir: app
 ```
 
-To choose which shinylive R package and web assets are used, set the `shinylive-version` and `assets-version` inputs. `shinylive-version` is a [pak](https://pak.r-lib.org/) reference, such as `shinylive` (CRAN), `shinylive@0.5.0` or `posit-dev/r-shinylive` (GitHub). By default, `assets-version` is empty, which uses the installed shinylive package's default: in shinylive 0.6.0 and later, the newest release in its assets series (such as `0.11.*`). Set it to a version to pin it, to a series such as `0.10.*` (shinylive 0.6.0 and later), or to `latest` to look up the newest [posit-dev/shinylive release](https://github.com/posit-dev/shinylive/releases) when the workflow runs. Assets that differ from the package's default may not work with that package version:
+To choose which shinylive R package and web assets are used, set the `shinylive-version` and `assets-version` inputs. `shinylive-version` is a [pak](https://pak.r-lib.org/) reference, such as `shinylive` (CRAN), `shinylive@0.6.0` or `posit-dev/r-shinylive` (GitHub). By default, `assets-version` is empty, which uses the installed shinylive package's default: in shinylive 0.6.0 and later, the newest release in its assets series (such as `0.11.*`). Set it to a version to pin it, to a series such as `0.10.*` (shinylive 0.6.0 and later), or to `latest` to look up the newest [posit-dev/shinylive release](https://github.com/posit-dev/shinylive/releases) when the workflow runs. Assets that differ from the package's default may not work with that package version:
 
 ```yaml
     with:
-      shinylive-version: shinylive@0.5.0
+      shinylive-version: shinylive@0.6.0
       assets-version: "0.11.0"
 ```
 

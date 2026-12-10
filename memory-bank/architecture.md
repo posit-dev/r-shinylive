@@ -84,7 +84,6 @@ version of the webR inside the assets, which is read from the assets with
 | `R/cli.R` | `cli` wrappers that respect the `shinylive.quiet` option |
 | `R/utils.R` | Argument checks, `create_copy_fn()`, `unlink_path()`, `full_path()`, `comparable_path()`, `cran_is_testing()` |
 | `R/version.R` | `SHINYLIVE_ASSETS_VERSION_DEFAULT`, `SHINYLIVE_ASSETS_VERSION_FALLBACK`, `SHINYLIVE_R_VERSION` |
-| `R/release.R` | `release_bullets()` for `usethis::use_release_issue()` |
 | `R/shinylive-package.R` | Package doc and imports (`%||%`, `is_interactive`, `deprecated`) |
 
 Other folders:
@@ -122,7 +121,7 @@ Other folders:
 | `R/packages.R` | `wasmPackages.md` |
 | `R/quarto_ext.R`, `R/deps.R` | `quartoExtension.md` |
 | `tests/testthat/` | `testing.md` |
-| `.github/`, `examples/`, `R/release.R`, `DESCRIPTION`, `NEWS.md`, `_pkgdown.yml` | `ciAndTooling.md` |
+| `.github/`, `examples/`, `DESCRIPTION`, `NEWS.md`, `_pkgdown.yml` | `ciAndTooling.md` |
 
 ## Pitfalls
 

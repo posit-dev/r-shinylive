@@ -19,7 +19,8 @@ jobs:
     uses: posit-dev/r-shinylive/.github/workflows/deploy-app.yaml@actions-v1
     # If the app is not in the repo root, set the folder that contains `app.R`
     # Other optional inputs choose the shinylive R package (a {pak} reference)
-    # and the web assets version (default: the package's; `latest` uses the newest)
+    # and the web assets version (default: the newest release in the package's
+    # series; also takes a version, a series such as "0.11.*", or `latest`)
     # with:
     #   app-dir: app
     #   shinylive-version: shinylive
