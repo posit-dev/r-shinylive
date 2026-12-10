@@ -56,8 +56,9 @@ export(
   Download and include binary WebAssembly packages as part of the output
   app's static assets. Logical, defaults to `TRUE`. The default value
   can be changed by setting the environment variable
-  `SHINYLIVE_WASM_PACKAGES` to `TRUE` or `1` to enable, `FALSE` or `0`
-  to disable.
+  `SHINYLIVE_WASM_PACKAGES` to `TRUE` or `1` to enable, `FALSE`, `0`, or
+  an empty string to disable. (On Windows, a variable set to an empty
+  string is removed, so the default is used.)
 
   The CRAN package `webr` is never included. webR has its own built-in
   package named `webr` (with functions like `webr::install()`), and it

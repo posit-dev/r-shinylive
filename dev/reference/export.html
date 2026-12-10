@@ -93,8 +93,9 @@ not set.</p></dd>
 <dd><p>Download and include binary WebAssembly packages as part
 of the output app's static assets. Logical, defaults to <code>TRUE</code>. The default
 value can be changed by setting the environment variable
-<code>SHINYLIVE_WASM_PACKAGES</code> to <code>TRUE</code> or <code>1</code> to enable, <code>FALSE</code> or <code>0</code> to
-disable.</p>
+<code>SHINYLIVE_WASM_PACKAGES</code> to <code>TRUE</code> or <code>1</code> to enable, <code>FALSE</code>, <code>0</code>, or an
+empty string to disable. (On Windows, a variable set to an empty string is
+removed, so the default is used.)</p>
 <p>The CRAN package <code>webr</code> is never included. webR has its own built-in
 package named <code>webr</code> (with functions like <code>webr::install()</code>), and it is
 loaded before the app starts, so the CRAN package can't be loaded in
