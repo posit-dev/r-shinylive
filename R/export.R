@@ -30,6 +30,11 @@
 #'   them directly.
 #' @param package_cache Cache downloaded binary WebAssembly packages. Defaults
 #'   to `TRUE`.
+#'
+#'   Packages already in `destdir` are kept, even when the app no longer uses
+#'   them, because several apps may share `destdir` (each in its own
+#'   `subdir`). They are still included in the exported site. To leave out
+#'   packages that no app uses, export to an empty `destdir`.
 #' @param max_filesize Maximum file size for bundling of WebAssembly package
 #'   assets. Parsed by [fs::fs_bytes()]. Defaults to `"100MB"`. The default
 #'   value can be changed by setting the environment variable

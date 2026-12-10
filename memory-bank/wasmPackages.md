@@ -200,7 +200,12 @@ argument wins over the env var.
 - A cache hit never checks that files exist on disk. If someone deletes
   `packages/<pkg>/` but keeps `metadata.rds`, the package stays missing.
 - Packages the app no longer uses stay in `metadata.rds` and on disk (the
-  merge keeps old entries), so they are still shipped with the export.
+  merge keeps old entries), so they are still shipped with the export. This
+  is by design: several apps can share one `destdir` (`export()` with
+  different `subdir`s, and every app in a Quarto project), so removing
+  packages one app doesn't use would remove another app's packages. The
+  `export(package_cache=)` docs say to export to an empty `destdir` to drop
+  them.
 - `parse_max_filesize("")` (an empty env var) and strings `fs::fs_bytes()`
   can't read (like `"+1GB"`) warn and fall back to 100MB. They do not turn
   the limit off.

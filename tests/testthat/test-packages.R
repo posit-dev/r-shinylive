@@ -285,6 +285,47 @@ test_that("matching binary is not re-downloaded while the repo lags", {
   expect_false(isTRUE(downloaded$called))
 })
 
+test_that("packages the app no longer uses are kept in destdir", {
+  skip_on_cran()
+  withr::local_options(shinylive.quiet = TRUE)
+  out <- withr::local_tempdir()
+  # Another app that shares `destdir` downloaded `oldpkg`
+  pkg_dir <- fs::path(out, "shinylive", "webr", "packages")
+  fs::dir_create(fs::path(pkg_dir, "oldpkg"))
+  fs::file_create(fs::path(pkg_dir, "oldpkg", "oldpkg_1.0.0.tgz"))
+  saveRDS(
+    list(
+      oldpkg = list(
+        name = "oldpkg",
+        version = "1.0.0",
+        ref = "oldpkg@1.0.0",
+        cached = TRUE,
+        type = "package",
+        assets = wasm_asset("oldpkg", "1.0.0"),
+        path = "packages/oldpkg/oldpkg_1.0.0.tgz",
+        "_webr_r_version" = "4.6.0"
+      )
+    ),
+    fs::path(pkg_dir, "metadata.rds")
+  )
+
+  downloaded <- new.env()
+  # This app only uses `scales`
+  mock_download_env(repo_version = "1.4.0", downloaded = downloaded)
+
+  suppressMessages(download_wasm_packages(
+    appdir = out,
+    destdir = out,
+    package_cache = TRUE,
+    max_filesize = "100MB",
+    r_version = "4.6.0"
+  ))
+
+  metadata <- readRDS(fs::path(pkg_dir, "metadata.rds"))
+  expect_setequal(names(metadata), c("oldpkg", "scales"))
+  expect_true(fs::file_exists(fs::path(pkg_dir, "oldpkg", "oldpkg_1.0.0.tgz")))
+})
+
 test_that("binaries from another R version are deleted and re-downloaded", {
   skip_on_cran()
   withr::local_options(shinylive.quiet = TRUE)
