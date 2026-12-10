@@ -52,7 +52,12 @@ uses, like \code{moonBook} or \code{rrtable}, are still included when your app u
 them directly.}
 
 \item{package_cache}{Cache downloaded binary WebAssembly packages. Defaults
-to \code{TRUE}.}
+to \code{TRUE}.
+
+Packages already in \code{destdir} are kept, even when the app no longer uses
+them, because several apps may share \code{destdir} (each in its own
+\code{subdir}). They are still included in the exported site. To leave out
+packages that no app uses, export to an empty \code{destdir}.}
 
 \item{max_filesize}{Maximum file size for bundling of WebAssembly package
 assets. Parsed by \code{\link[fs:fs_bytes]{fs::fs_bytes()}}. Defaults to \code{"100MB"}. The default

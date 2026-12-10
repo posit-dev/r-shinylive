@@ -66,6 +66,7 @@ versions_info <- function(hours_ago, ..., error = NULL) {
 }
 
 test_that("write/read versions.json round-trips without leftover files", {
+  skip_on_cran()
   dir <- withr::local_tempdir()
   write_versions_json(versions_info(0), dir)
 
@@ -77,6 +78,7 @@ test_that("write/read versions.json round-trips without leftover files", {
 })
 
 test_that("a single release is stored as a list, not a string", {
+  skip_on_cran()
   dir <- withr::local_tempdir()
   write_versions_json(versions_info(0, versions = "0.10.16"), dir)
   expect_match(
@@ -87,6 +89,7 @@ test_that("a single release is stored as a list, not a string", {
 })
 
 test_that("missing or invalid versions.json reads as NULL", {
+  skip_on_cran()
   dir <- withr::local_tempdir()
   expect_null(read_versions_json(dir))
 
@@ -108,6 +111,7 @@ test_that("versions_check_due() follows the 24 hour and 1 hour rules", {
 })
 
 test_that("a fresh check skips the network", {
+  skip_on_cran()
   dir <- withr::local_tempdir()
   write_versions_json(versions_info(1), dir)
   local_mocked_bindings(
@@ -120,6 +124,7 @@ test_that("a fresh check skips the network", {
 })
 
 test_that("a due check fetches the full release list", {
+  skip_on_cran()
   dir <- withr::local_tempdir()
   write_versions_json(versions_info(25), dir)
   calls <- 0
@@ -139,6 +144,7 @@ test_that("a due check fetches the full release list", {
 })
 
 test_that("a good check after a failed one clears the error", {
+  skip_on_cran()
   dir <- withr::local_tempdir()
   write_versions_json(versions_info(25, error = "old failure"), dir)
   local_mocked_bindings(
@@ -150,6 +156,7 @@ test_that("a good check after a failed one clears the error", {
 })
 
 test_that("a missing file fetches the release list", {
+  skip_on_cran()
   dir <- withr::local_tempdir()
   local_mocked_bindings(
     fetch_assets_versions = function() c("0.10.16", "0.10.15")
@@ -159,6 +166,7 @@ test_that("a missing file fetches the release list", {
 })
 
 test_that("a failed check records the error and keeps old data", {
+  skip_on_cran()
   dir <- withr::local_tempdir()
   write_versions_json(versions_info(25), dir)
   local_mocked_bindings(
@@ -173,6 +181,7 @@ test_that("a failed check records the error and keeps old data", {
 })
 
 test_that("a failed check with no file still records the error", {
+  skip_on_cran()
   dir <- withr::local_tempdir()
   local_mocked_bindings(fetch_assets_versions = function() stop("offline"))
   info <- check_versions_info(read_versions_json(dir), now = now)
@@ -182,6 +191,7 @@ test_that("a failed check with no file still records the error", {
 })
 
 test_that("an invalid versions.json runs a new check", {
+  skip_on_cran()
   dir <- withr::local_tempdir()
   writeLines("{not json", versions_json_path(dir))
   local_mocked_bindings(fetch_assets_versions = function() "0.10.16")
@@ -204,6 +214,7 @@ releases_response <- function(tags, status = 200, headers = list()) {
 }
 
 test_that("fetch_assets_versions() reads every page with short time limits", {
+  skip_on_cran()
   local_mocked_bindings(gh_token = function(...) "", .package = "gh")
   reqs <- list()
   httr2::local_mocked_responses(function(req) {
@@ -224,6 +235,7 @@ test_that("fetch_assets_versions() reads every page with short time limits", {
 })
 
 test_that("fetch_assets_versions() never waits for a rate limit to reset", {
+  skip_on_cran()
   local_mocked_bindings(gh_token = function(...) "", .package = "gh")
   reqs <- list()
   # Mocked responses skip retries, so check the request's retry rule instead
@@ -242,6 +254,7 @@ test_that("fetch_assets_versions() never waits for a rate limit to reset", {
 })
 
 test_that("fetch_assets_versions() retries without a bad token", {
+  skip_on_cran()
   local_mocked_bindings(gh_token = function(...) "expired", .package = "gh")
   auth <- character(0)
   httr2::local_mocked_responses(function(req) {
@@ -316,6 +329,7 @@ test_that("the default and fallback versions agree", {
 })
 
 test_that("a pattern resolves to the highest matching release and downloads it", {
+  skip_on_cran()
   dir <- withr::local_tempdir()
   downloaded <- local_resolve_env(dir, c("0.11.0", "0.10.17", "0.10.16"))
   add_local_assets(dir, "0.10.16")
@@ -328,6 +342,7 @@ test_that("a pattern resolves to the highest matching release and downloads it",
 })
 
 test_that("a downloaded version newer than the list is used", {
+  skip_on_cran()
   dir <- withr::local_tempdir()
   downloaded <- local_resolve_env(dir, c("0.10.16"))
   add_local_assets(dir, c("0.10.16", "0.10.18"))
@@ -340,6 +355,7 @@ test_that("a downloaded version newer than the list is used", {
 })
 
 test_that("offline with a newer release not downloaded uses the downloaded one", {
+  skip_on_cran()
   dir <- withr::local_tempdir()
   local_resolve_env(
     dir,
@@ -356,6 +372,7 @@ test_that("offline with a newer release not downloaded uses the downloaded one",
 })
 
 test_that("offline with nothing downloaded errors clearly", {
+  skip_on_cran()
   dir <- withr::local_tempdir()
   local_resolve_env(dir, download = function(...) {
     stop("Could not resolve host")
@@ -371,6 +388,7 @@ test_that("offline with nothing downloaded errors clearly", {
 })
 
 test_that("no known match uses the fallback version", {
+  skip_on_cran()
   dir <- withr::local_tempdir()
   downloaded <- local_resolve_env(dir)
 
@@ -383,6 +401,7 @@ test_that("no known match uses the fallback version", {
 })
 
 test_that("no match and no matching fallback errors with the known versions", {
+  skip_on_cran()
   dir <- withr::local_tempdir()
   local_resolve_env(dir, c("0.10.17", "0.10.16"))
 
@@ -393,6 +412,7 @@ test_that("no match and no matching fallback errors with the known versions", {
 })
 
 test_that("'latest' checks GitHub only when a check is due", {
+  skip_on_cran()
   dir <- withr::local_tempdir()
   downloaded <- local_resolve_env(dir, c("0.10.16"))
   add_local_assets(dir, "0.10.16")
@@ -426,6 +446,7 @@ test_that("'latest' checks GitHub only when a check is due", {
 })
 
 test_that("'*' parses and resolves the same as 'latest'", {
+  skip_on_cran()
   star <- parse_assets_version("*")
   expect_equal(star$kind, "latest")
   expect_equal(star$value, "*")
@@ -440,6 +461,7 @@ test_that("'*' parses and resolves the same as 'latest'", {
 })
 
 test_that("resolution is remembered for the R session", {
+  skip_on_cran()
   dir <- withr::local_tempdir()
   local_resolve_env(dir, c("0.10.16"), hours_ago = 48)
   calls <- 0
@@ -462,6 +484,7 @@ test_that("resolution is remembered for the R session", {
 })
 
 test_that("resolution can skip the download", {
+  skip_on_cran()
   dir <- withr::local_tempdir()
   downloaded <- local_resolve_env(dir, c("0.10.17", "0.10.16"))
 
@@ -473,6 +496,7 @@ test_that("resolution can skip the download", {
 })
 
 test_that("exact versions are returned as is and warn outside the default", {
+  skip_on_cran()
   dir <- withr::local_tempdir()
   downloaded <- local_resolve_env(dir)
 
@@ -494,6 +518,7 @@ test_that("assets_version_input() prefers explicit, then env var, then default",
 })
 
 test_that("assets_version() resolves the default in the cache dir", {
+  skip_on_cran()
   dir <- withr::local_tempdir()
   local_resolve_env(dir, c("0.10.17", "0.10.16"), online = TRUE)
   local_mocked_bindings(assets_cache_dir = function() dir)
@@ -506,6 +531,7 @@ test_that("assets_version() resolves the default in the cache dir", {
 })
 
 test_that("assets_ensure() resolves a pattern before downloading", {
+  skip_on_cran()
   dir <- withr::local_tempdir()
   downloaded <- local_resolve_env(dir, c("0.10.17", "0.10.16"), online = TRUE)
 
@@ -525,6 +551,7 @@ test_that("an empty SHINYLIVE_ASSETS_VERSION is treated as unset", {
 # Review fixes ------------------------------------------------------------
 
 test_that("a read-only cache does not stop resolution", {
+  skip_on_cran()
   dir <- withr::local_tempdir()
   downloaded <- local_resolve_env(dir)
   add_local_assets(dir, "0.10.16")
@@ -540,6 +567,7 @@ test_that("a read-only cache does not stop resolution", {
 })
 
 test_that("a failed download with nothing downloaded tries the fallback", {
+  skip_on_cran()
   dir <- withr::local_tempdir()
   downloaded <- local_resolve_env(
     dir,
@@ -561,6 +589,7 @@ test_that("a failed download with nothing downloaded tries the fallback", {
 })
 
 test_that("a failed check with no listed match warns the pick may be old", {
+  skip_on_cran()
   dir <- withr::local_tempdir()
   downloaded <- local_resolve_env(dir)
   # Only a newer series is listed, and the last check failed
@@ -581,6 +610,7 @@ test_that("a failed check with no listed match warns the pick may be old", {
 })
 
 test_that("a failed check with a listed match still warns", {
+  skip_on_cran()
   dir <- withr::local_tempdir()
   local_resolve_env(dir)
   write_versions_json(
@@ -601,6 +631,7 @@ test_that("a failed check with a listed match still warns", {
 })
 
 test_that("'latest' with no known release errors instead of using the fallback", {
+  skip_on_cran()
   dir <- withr::local_tempdir()
   downloaded <- local_resolve_env(dir)
   write_versions_json(
@@ -623,6 +654,7 @@ test_that("'latest' with no known release errors instead of using the fallback",
 })
 
 test_that("a failed 'latest' download does not try the fallback", {
+  skip_on_cran()
   dir <- withr::local_tempdir()
   downloaded <- local_resolve_env(
     dir,
@@ -638,6 +670,7 @@ test_that("a failed 'latest' download does not try the fallback", {
 })
 
 test_that("check = FALSE reads versions.json without the network", {
+  skip_on_cran()
   dir <- withr::local_tempdir()
   local_resolve_env(dir, c("0.10.17", "0.10.16"), hours_ago = 48)
   local_mocked_bindings(
@@ -657,6 +690,7 @@ test_that("check = FALSE reads versions.json without the network", {
 })
 
 test_that("assets_bundle_url() resolves a series", {
+  skip_on_cran()
   dir <- withr::local_tempdir()
   local_resolve_env(dir, c("0.10.17", "0.10.16"), online = TRUE)
 
@@ -667,6 +701,7 @@ test_that("assets_bundle_url() resolves a series", {
 })
 
 test_that("'latest' warns when its check fails", {
+  skip_on_cran()
   dir <- withr::local_tempdir()
   local_resolve_env(dir, c("0.10.17", "0.10.16"), hours_ago = 48)
   add_local_assets(dir, "0.10.17")
@@ -679,6 +714,7 @@ test_that("'latest' warns when its check fails", {
 })
 
 test_that("the check is skipped during CRAN checks", {
+  skip_on_cran()
   dir <- withr::local_tempdir()
   withr::local_envvar(TESTTHAT = "true", NOT_CRAN = "false")
   local_mocked_bindings(
@@ -690,6 +726,7 @@ test_that("the check is skipped during CRAN checks", {
 })
 
 test_that("warn = FALSE skips the outside-default warning", {
+  skip_on_cran()
   dir <- withr::local_tempdir()
   local_resolve_env(dir)
 
@@ -697,6 +734,7 @@ test_that("warn = FALSE skips the outside-default warning", {
 })
 
 test_that("assets_bundle_url() and check_assets_url() do not download", {
+  skip_on_cran()
   dir <- withr::local_tempdir()
   downloaded <- local_resolve_env(dir, c("0.10.17", "0.10.16"), online = TRUE)
   local_mocked_bindings(assets_cache_dir = function() dir)
@@ -714,6 +752,7 @@ test_that("assets_bundle_url() and check_assets_url() do not download", {
 })
 
 test_that("quarto_ext info downloads the assets it reports", {
+  skip_on_cran()
   dir <- withr::local_tempdir()
   downloaded <- local_resolve_env(dir, c("0.10.17", "0.10.16"), online = TRUE)
   local_mocked_bindings(assets_cache_dir = function() dir)
@@ -737,6 +776,7 @@ test_that("quarto_ext info downloads the assets it reports", {
 })
 
 test_that("only quarto_ext info checks GitHub", {
+  skip_on_cran()
   dir <- withr::local_tempdir()
   # Due for a check, and GitHub knows a newer release
   local_resolve_env(dir, c("0.10.16"), hours_ago = 48)
@@ -763,6 +803,7 @@ test_that("only quarto_ext info checks GitHub", {
 # Saving versions.json only once the chosen version is downloaded ---------
 
 test_that("the check is not saved until the chosen version is downloaded", {
+  skip_on_cran()
   dir <- withr::local_tempdir()
   downloaded <- local_resolve_env(dir, c("0.10.16"), hours_ago = 48)
   add_local_assets(dir, "0.10.16")
@@ -789,6 +830,7 @@ test_that("the check is not saved until the chosen version is downloaded", {
 })
 
 test_that("a new check is saved when the chosen version is already local", {
+  skip_on_cran()
   dir <- withr::local_tempdir()
   local_resolve_env(dir, c("0.10.16"), hours_ago = 48)
   add_local_assets(dir, c("0.10.16", "0.10.17"))
@@ -801,6 +843,7 @@ test_that("a new check is saved when the chosen version is already local", {
 })
 
 test_that("a failed download saves the list without the newer matches", {
+  skip_on_cran()
   dir <- withr::local_tempdir()
   local_resolve_env(
     dir,
@@ -832,6 +875,7 @@ test_that("a failed download saves the list without the newer matches", {
 })
 
 test_that("after a failed download, later Quarto commands keep the downloaded version", {
+  skip_on_cran()
   dir <- withr::local_tempdir()
   online <- FALSE
   downloaded <- local_resolve_env(
@@ -870,6 +914,7 @@ test_that("after a failed download, later Quarto commands keep the downloaded ve
 })
 
 test_that("check = FALSE never writes versions.json", {
+  skip_on_cran()
   dir <- withr::local_tempdir()
   local_resolve_env(dir)
   add_local_assets(dir, "0.10.16")
@@ -904,6 +949,7 @@ test_that("drop_versions_newer_than() keeps other series and older matches", {
 # py-shinylive follow-ups -------------------------------------------------
 
 test_that("a due check finds a new patch in an older series", {
+  skip_on_cran()
   dir <- withr::local_tempdir()
   downloaded <- local_resolve_env(dir, hours_ago = 48)
   # Written by an older shinylive, with the newest release in `latest`
@@ -930,6 +976,7 @@ test_that("a due check finds a new patch in an older series", {
 })
 
 test_that("versions.json is written without `latest`, and an old file with it still reads", {
+  skip_on_cran()
   dir <- withr::local_tempdir()
   writeLines(
     c(
@@ -954,6 +1001,7 @@ test_that("versions.json is written without `latest`, and an old file with it st
 })
 
 test_that("the error says why the fallback download failed", {
+  skip_on_cran()
   dir <- withr::local_tempdir()
   local_resolve_env(
     dir,
@@ -974,6 +1022,7 @@ test_that("the error says why the fallback download failed", {
 })
 
 test_that("the failed check warning says when GitHub is checked again", {
+  skip_on_cran()
   dir <- withr::local_tempdir()
   local_resolve_env(dir, c("0.10.17", "0.10.16"), hours_ago = 48)
   add_local_assets(dir, "0.10.17")

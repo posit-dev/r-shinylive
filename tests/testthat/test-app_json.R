@@ -1,4 +1,5 @@
 test_that("read_app_files() stores text that is not UTF-8 as binary", {
+  skip_on_cran()
   appdir <- withr::local_tempdir()
   writeLines("library(shiny)", fs::path(appdir, "app.R"))
   writeBin(
@@ -27,6 +28,7 @@ app_file_names <- function(files) {
 }
 
 test_that("read_app_files() reads an app folder with an excluded name", {
+  skip_on_cran()
   root <- withr::local_tempdir()
   appdir <- local_app(fs::path(root, "venv"))
   fs::dir_create(fs::path(appdir, "rsconnect"))
@@ -38,6 +40,7 @@ test_that("read_app_files() reads an app folder with an excluded name", {
 })
 
 test_that("read_app_files() skips destdir given as a relative path", {
+  skip_on_cran()
   root <- withr::local_tempdir()
   appdir <- local_app(fs::path(root, "myapp"))
   fs::dir_create(fs::path(appdir, "site"))
@@ -55,11 +58,13 @@ test_that("read_app_files() skips destdir given as a relative path", {
 })
 
 test_that("export() errors when destdir is appdir", {
+  skip_on_cran()
   appdir <- local_app(withr::local_tempdir())
   expect_error(export(appdir, appdir), "different folder")
 })
 
 test_that("export() errors when appdir is inside destdir", {
+  skip_on_cran()
   root <- withr::local_tempdir()
   appdir <- local_app(fs::path(root, "myapp"))
   expect_error(export(appdir, root), "must not be inside")
@@ -72,6 +77,7 @@ test_that("export() errors when appdir is inside destdir", {
 })
 
 test_that("write_app_json() can write over a custom template's other files", {
+  skip_on_cran()
   template_dir <- withr::local_tempdir()
   writeLines("<title>{{title}}</title>", fs::path(template_dir, "index.html"))
   writeLines("body {}", fs::path(template_dir, "extra.css"))
@@ -90,6 +96,7 @@ test_that("write_app_json() can write over a custom template's other files", {
 })
 
 test_that("export() compares folders without case on case-insensitive systems", {
+  skip_on_cran()
   root <- withr::local_tempdir()
   appdir <- local_app(fs::path(root, "myapp"))
   local_mocked_bindings(is_case_insensitive_os = function() TRUE)

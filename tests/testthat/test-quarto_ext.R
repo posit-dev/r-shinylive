@@ -166,6 +166,7 @@ app_json_with <- function(name, content = "x", type = "text") {
 }
 
 test_that("build_app_resources() checks app file paths", {
+  skip_on_cran()
   projdir <- local_app_resources_project()
   appdir <- fs::path(projdir, ".quarto", "_webr", "appdir")
 
@@ -192,6 +193,7 @@ test_that("build_app_resources() checks app file paths", {
 })
 
 test_that("build_app_resources() errors on bad binary content", {
+  skip_on_cran()
   local_app_resources_project()
   expect_error(
     build_app_resources(app_json_with(
