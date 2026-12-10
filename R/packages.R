@@ -15,13 +15,17 @@ sys_env_max_filesize <- function() {
 sys_env_wasm_packages <- function() {
   pkgs_env <- Sys.getenv("SHINYLIVE_WASM_PACKAGES", SHINYLIVE_WASM_PACKAGES)
   value <- pkgs_env
+  # An empty value turns packages off, like "FALSE". The default is only used
+  # when the variable is not set at all.
+  if (!nzchar(pkgs_env)) {
+    pkgs_env <- "FALSE"
+  }
   pkgs_env <- switch(pkgs_env, "1" = TRUE, "0" = FALSE, pkgs_env)
   wasm_packages <- as.logical(pkgs_env)
-  # An empty value is an error too, so a variable set by mistake is noticed
   if (is.na(wasm_packages)) {
     cli::cli_abort(c(
       "Could not parse the {.envvar SHINYLIVE_WASM_PACKAGES} environment variable: {.val {value}}.",
-      i = "Use {.val TRUE} or {.val 1} to include packages, {.val FALSE} or {.val 0} to leave them out, or unset it to use the default ({.val {SHINYLIVE_WASM_PACKAGES}})."
+      i = "Use {.val TRUE} or {.val 1} to include packages, {.val FALSE}, {.val 0}, or an empty value to leave them out, or unset it to use the default ({.val {SHINYLIVE_WASM_PACKAGES}})."
     ))
   }
   wasm_packages

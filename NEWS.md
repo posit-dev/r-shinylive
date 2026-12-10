@@ -31,8 +31,11 @@
 ## Bug fixes and minor improvements
 
 * An empty `SHINYLIVE_ASSETS_VERSION` environment variable now warns (once
-  per session) before using the default assets version. An empty or bad
-  `SHINYLIVE_WASM_PACKAGES` gives a clearer error that names the variable.
+  per session) before using the default assets version.
+
+* An empty `SHINYLIVE_WASM_PACKAGES` environment variable now turns Wasm
+  packages off, the same as `"FALSE"`, instead of giving an error. Other bad
+  values give a clearer error that names the variable.
 
 * Shinylive assets fixes, to match py-shinylive (#225):
   * `assets_ensure(url=)` and `assets_download(url=)`, such as for a mirror,

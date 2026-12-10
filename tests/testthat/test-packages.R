@@ -501,7 +501,12 @@ test_that("sys_env_wasm_packages() reads SHINYLIVE_WASM_PACKAGES", {
   expect_error(sys_env_wasm_packages(), "SHINYLIVE_WASM_PACKAGES")
 })
 
-test_that("sys_env_wasm_packages() errors when SHINYLIVE_WASM_PACKAGES is empty", {
+test_that("an empty SHINYLIVE_WASM_PACKAGES is the same as FALSE", {
   withr::local_envvar(SHINYLIVE_WASM_PACKAGES = "")
+  expect_false(sys_env_wasm_packages())
+})
+
+test_that("a bad SHINYLIVE_WASM_PACKAGES errors and names the variable", {
+  withr::local_envvar(SHINYLIVE_WASM_PACKAGES = "yes")
   expect_snapshot(sys_env_wasm_packages(), error = TRUE)
 })
