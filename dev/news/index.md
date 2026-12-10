@@ -4,6 +4,11 @@
 
 ### Bug fixes and minor improvements
 
+- The reusable `deploy-app.yaml` GitHub Actions workflow now installs
+  shinylive from CRAN by default (`shinylive-version: shinylive`), and
+  its `assets-version` input documents series such as `0.11.*`
+  ([\#238](https://github.com/posit-dev/r-shinylive/issues/238)).
+
 - Empty app files are now written to `app.json` with `""` as their
   content, instead of `[]`, so every file’s content is a string
   ([\#232](https://github.com/posit-dev/r-shinylive/issues/232)).
