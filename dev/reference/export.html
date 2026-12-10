@@ -106,7 +106,11 @@ them directly.</p></dd>
 
 <dt id="arg-package-cache">package_cache<a class="anchor" aria-label="anchor" href="#arg-package-cache"></a></dt>
 <dd><p>Cache downloaded binary WebAssembly packages. Defaults
-to <code>TRUE</code>.</p></dd>
+to <code>TRUE</code>.</p>
+<p>Packages already in <code>destdir</code> are kept, even when the app no longer uses
+them, because several apps may share <code>destdir</code> (each in its own
+<code>subdir</code>). They are still included in the exported site. To leave out
+packages that no app uses, export to an empty <code>destdir</code>.</p></dd>
 
 
 <dt id="arg-max-filesize">max_filesize<a class="anchor" aria-label="anchor" href="#arg-max-filesize"></a></dt>
