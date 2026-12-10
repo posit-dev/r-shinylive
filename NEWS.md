@@ -1,110 +1,123 @@
 # shinylive (development version)
 
+# shinylive 0.6.0
+
 ## New features
 
-* Shinylive web assets are no longer pinned to one version per package
-  release, so new assets releases no longer need a new version of shinylive.
-  By default, the newest release in the `0.11.*` series is used. GitHub is
-  checked for new releases at most once a day (once an hour after a failed
-  check), and the result is saved in `versions.json` in the assets cache
-  folder once the chosen version is downloaded. If that download fails, the
-  saved list leaves out the newer matching releases, so later Quarto commands
-  (and py-shinylive, which shares the file) keep using the downloaded version
-  for the whole render (#223). The Quarto `info` command now downloads the
-  assets it reports. Offline, the newest downloaded matching version is used. A new
-  series, like `0.12.*`, is only used by default after a shinylive update.
+* Shinylive web assets are no longer pinned to one version per shinylive
+  release, so you no longer need a new version of shinylive to use a new
+  assets release. By default, the newest release in the `0.11.*` series is
+  used. A new series, like `0.12.*`, is only used by default after a
+  shinylive update. GitHub is checked for new releases at most once a day
+  (once an hour after a failed check). Offline, the newest downloaded
+  matching version is used. If downloading a newer version fails, later
+  Quarto commands (and py-shinylive, which shares the assets cache) keep
+  using the version already downloaded for the whole render (#223).
 
-  `export(assets_version=)`, `assets_download(version=)`,
-  `assets_ensure(version=)`, and the `SHINYLIVE_ASSETS_VERSION` environment
+* The Quarto extension's `info` command now downloads the assets it reports.
+
+* `assets_cleanup()` gains a `keep` argument that takes exact versions and
+  series. By default, it keeps the newest downloaded version of the default
+  series and of `SHINYLIVE_ASSETS_VERSION`. It also removes temporary files
+  left by interrupted downloads.
+
+* `assets_download(version=)`, `assets_ensure(version=)`,
+  `export(assets_version=)`, and the `SHINYLIVE_ASSETS_VERSION` environment
   variable now accept an exact version (`"0.11.0"`), a series (`"0.11.*"`),
-  or `"latest"` (or `"*"`; the newest release, checked like a series). Pin
-  an exact version for builds that must repeat exactly, such as in CI.
-
-  Because of this, `assets_version()` can return different values over time
-  and may use the network or download assets. `assets_cleanup()` gains a
-  `keep` argument (exact versions and series). By default it keeps the newest
-  downloaded version of the default series and of `SHINYLIVE_ASSETS_VERSION`.
-  It also removes temp files left by interrupted downloads. `assets_info()`
-  shows the default series and the last check. An empty
+  or `"latest"` (or `"*"`) for the newest release. Pin an exact version for
+  builds that must repeat exactly, such as in CI. An empty
   `SHINYLIVE_ASSETS_VERSION` is now treated as unset.
+
+* `assets_info()` shows the default series and when GitHub was last checked.
+
+* `assets_version()` can now return different values over time, and may use
+  the network or download assets.
 
 ## Bug fixes and minor improvements
 
-* Empty app files are now written to `app.json` with `""` as their content,
-  instead of `[]`, so every file's content is a string (#232).
-
-* Shinylive assets fixes, to match py-shinylive (#225):
-  * `assets_ensure(url=)` and `assets_download(url=)`, such as for a mirror,
-    no longer contact GitHub. The version comes from `versions.json` and the
-    downloaded assets, and the tarball is downloaded from `url`. For a series
-    or `"latest"`, the tarball may hold any matching version.
-  * A download that gets no data for 60 seconds now fails instead of hanging.
-  * A bad `SHINYLIVE_ASSETS_VERSION` gives an error that names the
-    environment variable, also in `assets_cleanup()`.
-  * When the fallback download also fails, the error says why.
-  * After a failed GitHub check, a series or `"latest"` always warns, even
-    when the saved list has a match. The warning says when the check failed
-    and when GitHub is checked again.
-  * A series or `"latest"` with no known match is an error, except that the
-    default series falls back to `"0.11.0"`. To avoid the GitHub check, use
-    an exact version, such as `"0.11.0"`.
-  * The GitHub check gives up after a few seconds when GitHub can't be
-    reached, and fails right away when GitHub limits requests, instead of
-    waiting for the limit to reset.
-
-* `export()` and the Quarto extension now pick WebAssembly package binaries for
-  the R version of the webR in the Shinylive assets being used. Before, they
-  always used the R version of the package's default assets, so a different
-  `assets_version` could bundle binaries that webR can't load. Cached binaries
-  from another R version are now deleted and downloaded again (#209).
-
-* `export()` fixes (#216):
-  * Exporting into the app folder (`export(".", ".")`) or into a folder that
-    holds the app (`export("myapp", ".")`) is now an error instead of giving an
-    empty `app.json`. Keep the app and the export in separate folders, like
-    `export("myapp", "site")`.
-  * An app folder named `venv` or `rsconnect`, and a mix of relative and
-    absolute paths, no longer give an empty or wrong `app.json`. Paths are
-    compared without case on Windows and macOS.
-  * `subdir` can no longer point outside `destdir`, and `subdir = "."` is the
-    same as no subdir.
-  * App text files that are not valid UTF-8 are stored as binary, so
-    `app.json` stays valid JSON.
-  * Re-exporting with a custom template that has non-HTML files works.
-  * The message about differing asset copies respects `quiet = TRUE`.
-  * `max_filesize` (and `SHINYLIVE_DEFAULT_MAX_FILESIZE`) accept `"Inf"`,
-    `"NA"`, and `"-1"` to turn the limit off. Values that can't be parsed,
-    like `""`, now warn and use the default instead of turning the limit off.
-  * A package left out for being larger than `max_filesize` is downloaded
-    again once the limit allows its size, and the warning shows on every
-    export while it is left out. A cached package larger than a new, smaller
-    limit is now left out too (or is an error when the limit is set).
-
-* Assets fixes (#216): `assets_ensure(dir=)` and `assets_dir(dir=)` use `dir`
-  instead of the default cache, `assets_info()` works when no assets are
-  installed, stray `shinylive-*` files or folders in the cache no longer
-  break `assets_info()` and `assets_cleanup()`, and `assets_ensure()` shows
-  the cache folder it creates.
-
-* The Quarto extension's `app-resources` command checks app file paths by
-  their parts (so `..foo.R` is allowed and `C:/x.R` or `~/x.R` are not) and
-  errors on binary files that can't be decoded instead of skipping them
-  (#216).
-
-* The default shinylive assets series is now
+* The default Shinylive assets series is now
   [`0.11.*`](https://github.com/posit-dev/shinylive/releases/tag/v0.11.0),
   which bundles Shiny for Python
   [v1.9.0](https://github.com/posit-dev/py-shiny/releases/tag/v1.9.0) on
   Pyodide 314.0.7 (Python 3.14), and webR
   [v0.6.0](https://github.com/r-wasm/webr/releases/tag/v0.6.0).
 
-* `export()` no longer downloads the CRAN package `webr` when an app calls
-  the `webr` package built into webR, such as `webr::install()`. The CRAN package
-  shares the name but is unrelated, and it pulled in many other packages,
-  which made the exported app much slower to load. The CRAN package could
-  never be loaded in Shinylive anyway, since webR loads its own `webr` package
-  first. If your app needs functions from the CRAN `webr` package, copy them
-  into your app's code (#206).
+* An assets series or `"latest"` with no known match is now an error, except
+  that the default series falls back to `"0.11.0"`. Use an exact version,
+  like `"0.11.0"`, to skip the GitHub check (#225).
+
+* After a failed GitHub check, an assets series or `"latest"` always warns,
+  even when a matching version is known. The warning says when the check
+  failed and when GitHub is checked again (#225).
+
+* The GitHub check for new assets releases gives up after a few seconds when
+  GitHub can't be reached, and fails right away when GitHub limits requests
+  instead of waiting for the limit to reset (#225).
+
+* An assets download that gets no data for 60 seconds now fails instead of
+  hanging (#225).
+
+* When the fallback assets download also fails, the error now says why
+  (#225).
+
+* A bad `SHINYLIVE_ASSETS_VERSION` now gives an error that names the
+  environment variable, also in `assets_cleanup()` (#225).
+
+* The Quarto extension's `app-resources` command checks app file paths by
+  their parts (so `..foo.R` is allowed and `C:/x.R` or `~/x.R` are not), and
+  errors on binary files that can't be decoded instead of skipping them
+  (#216).
+
+* `assets_cleanup()` is no longer broken by stray `shinylive-*` files or
+  folders in the assets cache (#216).
+
+* `assets_dir(dir=)` now uses `dir` instead of the default cache (#216).
+
+* `assets_download(url=)`, such as for a mirror, no longer contacts GitHub.
+  The version comes from `versions.json` and the downloaded assets, and the
+  tarball is downloaded from `url`. For a series or `"latest"`, the tarball
+  may hold any matching version (#225).
+
+* `assets_ensure()` shows the cache folder it creates (#216).
+  `assets_ensure(dir=)` now uses `dir` instead of the default cache (#216),
+  and `assets_ensure(url=)` no longer contacts GitHub, like
+  `assets_download(url=)` (#225).
+
+* `assets_info()` works when no assets are installed, and is no longer broken
+  by stray `shinylive-*` files or folders in the assets cache (#216).
+
+* `export()`:
+  * `export()` and the Quarto extension now pick WebAssembly package binaries
+    for the R version of webR in the assets being used. Before, a different
+    `assets_version` could bundle binaries that webR can't load. Cached
+    binaries from another R version are deleted and downloaded again (#209).
+  * No longer downloads the unrelated CRAN package `webr` when an app calls
+    the `webr` package built into webR, such as `webr::install()`. The CRAN
+    package made exported apps much slower to load and could never be loaded
+    in Shinylive anyway. If your app needs functions from the CRAN `webr`
+    package, copy them into your app's code (#206).
+  * Exporting into the app folder (`export(".", ".")`) or into a folder that
+    holds the app (`export("myapp", ".")`) is now an error instead of giving
+    an empty `app.json`. Keep the app and the export in separate folders,
+    like `export("myapp", "site")` (#216).
+  * An app folder named `venv` or `rsconnect`, and a mix of relative and
+    absolute paths, no longer give an empty or wrong `app.json`. Paths are
+    compared without case on Windows and macOS (#216).
+  * `subdir` can no longer point outside `destdir`, and `subdir = "."` is the
+    same as no `subdir` (#216).
+  * App text files that are not valid UTF-8 are stored as binary, so
+    `app.json` stays valid JSON (#216).
+  * Re-exporting with a custom template that has non-HTML files now works
+    (#216).
+  * The message about differing asset copies respects `quiet = TRUE` (#216).
+  * `max_filesize` (and `SHINYLIVE_DEFAULT_MAX_FILESIZE`) accepts `"Inf"`,
+    `"NA"`, and `"-1"` to turn the limit off. Values that can't be parsed,
+    like `""`, now warn and use the default instead of turning the limit off
+    (#216).
+  * A package left out for being larger than `max_filesize` is downloaded
+    again once the limit allows its size, and the warning shows on every
+    export while it is left out. A cached package larger than a new, smaller
+    limit is now left out too, or is an error when the limit is set (#216).
 
 # shinylive 0.5.0
 
