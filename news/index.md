@@ -1,6 +1,162 @@
 # Changelog
 
+## shinylive 0.6.0
+
+### New features
+
+- Shinylive web assets are no longer pinned to one version per shinylive
+  release, so you no longer need a new version of shinylive to use a new
+  assets release. By default, the newest release in the `0.11.*` series
+  is used. A new series, like `0.12.*`, is only used by default after a
+  shinylive update. GitHub is checked for new releases at most once a
+  day (once an hour after a failed check). Offline, the newest
+  downloaded matching version is used. If downloading a newer version
+  fails, later Quarto commands (and py-shinylive, which shares the
+  assets cache) keep using the version already downloaded for the whole
+  render ([\#223](https://github.com/posit-dev/r-shinylive/issues/223)).
+
+- The Quarto extension’s `info` command now downloads the assets it
+  reports.
+
+- [`assets_cleanup()`](https://posit-dev.github.io/r-shinylive/reference/assets.md)
+  gains a `keep` argument that takes exact versions and series. By
+  default, it keeps the newest downloaded version of the default series
+  and of `SHINYLIVE_ASSETS_VERSION`. It also removes temporary files
+  left by interrupted downloads.
+
+- `assets_download(version=)`, `assets_ensure(version=)`,
+  `export(assets_version=)`, and the `SHINYLIVE_ASSETS_VERSION`
+  environment variable now accept an exact version (`"0.11.0"`), a
+  series (`"0.11.*"`), or `"latest"` (or `"*"`) for the newest release.
+  Pin an exact version for builds that must repeat exactly, such as
+  in CI. An empty `SHINYLIVE_ASSETS_VERSION` is now treated as unset.
+
+- [`assets_info()`](https://posit-dev.github.io/r-shinylive/reference/assets.md)
+  shows the default series and when GitHub was last checked.
+
+- [`assets_version()`](https://posit-dev.github.io/r-shinylive/reference/assets.md)
+  can now return different values over time, and may use the network or
+  download assets.
+
+### Bug fixes and minor improvements
+
+- The default Shinylive assets series is now
+  [`0.11.*`](https://github.com/posit-dev/shinylive/releases/tag/v0.11.0),
+  which bundles Shiny for Python
+  [v1.9.0](https://github.com/posit-dev/py-shiny/releases/tag/v1.9.0) on
+  Pyodide 314.0.7 (Python 3.14), and webR
+  [v0.6.0](https://github.com/r-wasm/webr/releases/tag/v0.6.0).
+
+- An assets series or `"latest"` with no known match is now an error,
+  except that the default series falls back to `"0.11.0"`. Use an exact
+  version, like `"0.11.0"`, to skip the GitHub check
+  ([\#225](https://github.com/posit-dev/r-shinylive/issues/225)).
+
+- After a failed GitHub check, an assets series or `"latest"` always
+  warns, even when a matching version is known. The warning says when
+  the check failed and when GitHub is checked again
+  ([\#225](https://github.com/posit-dev/r-shinylive/issues/225)).
+
+- The GitHub check for new assets releases gives up after a few seconds
+  when GitHub can’t be reached, and fails right away when GitHub limits
+  requests instead of waiting for the limit to reset
+  ([\#225](https://github.com/posit-dev/r-shinylive/issues/225)).
+
+- An assets download that gets no data for 60 seconds now fails instead
+  of hanging
+  ([\#225](https://github.com/posit-dev/r-shinylive/issues/225)).
+
+- When the fallback assets download also fails, the error now says why
+  ([\#225](https://github.com/posit-dev/r-shinylive/issues/225)).
+
+- A bad `SHINYLIVE_ASSETS_VERSION` now gives an error that names the
+  environment variable, also in
+  [`assets_cleanup()`](https://posit-dev.github.io/r-shinylive/reference/assets.md)
+  ([\#225](https://github.com/posit-dev/r-shinylive/issues/225)).
+
+- The Quarto extension’s `app-resources` command checks app file paths
+  by their parts (so `..foo.R` is allowed and `C:/x.R` or `~/x.R` are
+  not), and errors on binary files that can’t be decoded instead of
+  skipping them
+  ([\#216](https://github.com/posit-dev/r-shinylive/issues/216)).
+
+- [`assets_cleanup()`](https://posit-dev.github.io/r-shinylive/reference/assets.md)
+  is no longer broken by stray `shinylive-*` files or folders in the
+  assets cache
+  ([\#216](https://github.com/posit-dev/r-shinylive/issues/216)).
+
+- `assets_dir(dir=)` now uses `dir` instead of the default cache
+  ([\#216](https://github.com/posit-dev/r-shinylive/issues/216)).
+
+- `assets_download(url=)`, such as for a mirror, no longer contacts
+  GitHub. The version comes from `versions.json` and the downloaded
+  assets, and the tarball is downloaded from `url`. For a series or
+  `"latest"`, the tarball may hold any matching version
+  ([\#225](https://github.com/posit-dev/r-shinylive/issues/225)).
+
+- [`assets_ensure()`](https://posit-dev.github.io/r-shinylive/reference/assets.md)
+  shows the cache folder it creates
+  ([\#216](https://github.com/posit-dev/r-shinylive/issues/216)).
+  `assets_ensure(dir=)` now uses `dir` instead of the default cache
+  ([\#216](https://github.com/posit-dev/r-shinylive/issues/216)), and
+  `assets_ensure(url=)` no longer contacts GitHub, like
+  `assets_download(url=)`
+  ([\#225](https://github.com/posit-dev/r-shinylive/issues/225)).
+
+- [`assets_info()`](https://posit-dev.github.io/r-shinylive/reference/assets.md)
+  works when no assets are installed, and is no longer broken by stray
+  `shinylive-*` files or folders in the assets cache
+  ([\#216](https://github.com/posit-dev/r-shinylive/issues/216)).
+
+- [`export()`](https://posit-dev.github.io/r-shinylive/reference/export.md):
+
+  - [`export()`](https://posit-dev.github.io/r-shinylive/reference/export.md)
+    and the Quarto extension now pick WebAssembly package binaries for
+    the R version of webR in the assets being used. Before, a different
+    `assets_version` could bundle binaries that webR can’t load. Cached
+    binaries from another R version are deleted and downloaded again
+    ([\#209](https://github.com/posit-dev/r-shinylive/issues/209)).
+  - No longer downloads the unrelated CRAN package `webr` when an app
+    calls the `webr` package built into webR, such as `webr::install()`.
+    The CRAN package made exported apps much slower to load and could
+    never be loaded in Shinylive anyway. If your app needs functions
+    from the CRAN `webr` package, copy them into your app’s code
+    ([\#206](https://github.com/posit-dev/r-shinylive/issues/206)).
+  - Exporting into the app folder (`export(".", ".")`) or into a folder
+    that holds the app (`export("myapp", ".")`) is now an error instead
+    of giving an empty `app.json`. Keep the app and the export in
+    separate folders, like `export("myapp", "site")`
+    ([\#216](https://github.com/posit-dev/r-shinylive/issues/216)).
+  - An app folder named `venv` or `rsconnect`, and a mix of relative and
+    absolute paths, no longer give an empty or wrong `app.json`. Paths
+    are compared without case on Windows and macOS
+    ([\#216](https://github.com/posit-dev/r-shinylive/issues/216)).
+  - `subdir` can no longer point outside `destdir`, and `subdir = "."`
+    is the same as no `subdir`
+    ([\#216](https://github.com/posit-dev/r-shinylive/issues/216)).
+  - App text files that are not valid UTF-8 are stored as binary, so
+    `app.json` stays valid JSON
+    ([\#216](https://github.com/posit-dev/r-shinylive/issues/216)).
+  - Re-exporting with a custom template that has non-HTML files now
+    works
+    ([\#216](https://github.com/posit-dev/r-shinylive/issues/216)).
+  - The message about differing asset copies respects `quiet = TRUE`
+    ([\#216](https://github.com/posit-dev/r-shinylive/issues/216)).
+  - `max_filesize` (and `SHINYLIVE_DEFAULT_MAX_FILESIZE`) accepts
+    `"Inf"`, `"NA"`, and `"-1"` to turn the limit off. Values that can’t
+    be parsed, like `""`, now warn and use the default instead of
+    turning the limit off
+    ([\#216](https://github.com/posit-dev/r-shinylive/issues/216)).
+  - A package left out for being larger than `max_filesize` is
+    downloaded again once the limit allows its size, and the warning
+    shows on every export while it is left out. A cached package larger
+    than a new, smaller limit is now left out too, or is an error when
+    the limit is set
+    ([\#216](https://github.com/posit-dev/r-shinylive/issues/216)).
+
 ## shinylive 0.5.0
+
+CRAN release: 2026-06-08
 
 ### Bug fixes and minor improvements
 
@@ -140,8 +296,8 @@ CRAN release: 2024-07-19
     the template. The default template include `title` (the title for
     the page with the exported app), `include_in_head` (HTML added to
     the `<head>` of the page), and `include_before_body` (HTML added
-    just after `<body>`) and `include_after_body` (HTML added just after
-    `</body>`).
+    just after `<body>`) and `include_after_body` (HTML added just
+    before `</body>`).
   - `template_dir` is the directory containing the template files. The
     default is the `export_template` directory of the shinylive assets
     being used for the export. Use

@@ -30,7 +30,12 @@ export(
 
 - destdir:
 
-  Destination directory.
+  Destination directory. Keep `appdir` and `destdir` as separate
+  folders, like `export("myapp", "site")`. `destdir` must not be
+  `appdir` or a folder that holds `appdir`, so `export(".", ".")` and
+  `export("myapp", ".")` are errors. A `destdir` inside `appdir`, like
+  `export(".", "site")`, works (it is left out of the app), but is not
+  recommended.
 
 - ...:
 
@@ -54,6 +59,14 @@ export(
   `SHINYLIVE_WASM_PACKAGES` to `TRUE` or `1` to enable, `FALSE` or `0`
   to disable.
 
+  The CRAN package `webr` is never included. webR has its own built-in
+  package named `webr` (with functions like `webr::install()`), and it
+  is loaded before the app starts, so the CRAN package can't be loaded
+  in Shinylive. If your app needs functions from the CRAN `webr`
+  package, copy them into your app's code instead. Packages that the
+  CRAN `webr` package uses, like `moonBook` or `rrtable`, are still
+  included when your app uses them directly.
+
 - package_cache:
 
   Cache downloaded binary WebAssembly packages. Defaults to `TRUE`.
@@ -62,19 +75,35 @@ export(
 
   Maximum file size for bundling of WebAssembly package assets. Parsed
   by [`fs::fs_bytes()`](https://fs.r-lib.org/reference/fs_bytes.html).
-  Defaults to `"100M"`. The default value can be changed by setting the
+  Defaults to `"100MB"`. The default value can be changed by setting the
   environment variable `SHINYLIVE_DEFAULT_MAX_FILESIZE`. Set to `Inf`,
-  `NA` or `-1` to disable.
+  `NA` or `-1` (or `"Inf"`, `"NA"` or `"-1"`) to disable.
 
 - assets_version:
 
-  The version of the Shinylive assets to use in the exported app.
-  Defaults to
-  [`assets_version()`](https://posit-dev.github.io/r-shinylive/reference/assets.md).
-  Note, not all custom assets versions may work with this release of
-  shinylive. Please visit the [shinylive asset
-  releases](https://github.com/posit-dev/shinylive/releases) website to
-  learn more information about the available `assets_version` values.
+  The version of the Shinylive assets to use in the exported app. One
+  of:
+
+  - A series, such as `"0.11.*"`: the newest matching release.
+
+  - `"latest"` (or `"*"`): the newest release.
+
+  - An exact version, such as `"0.11.0"`. Use this for builds that must
+    repeat exactly.
+
+  For a series or `"latest"`, GitHub is checked for new releases at most
+  once a day (once an hour after a failed check). If the check fails,
+  the newest known match (in the saved list or already downloaded) is
+  used with a warning. If nothing matches, it is an error, except that
+  the default series falls back to `"0.11.0"`. To avoid the check, use
+  an exact version, such as `"0.11.0"`.
+
+  When `NULL` (the default), the `SHINYLIVE_ASSETS_VERSION` environment
+  variable is used if set, and otherwise the default series of this
+  version of shinylive (`"0.11.*"`). Versions outside the default series
+  may not work with this release of shinylive. See the [shinylive asset
+  releases](https://github.com/posit-dev/shinylive/releases) for the
+  available versions.
 
 - template_dir:
 
@@ -92,7 +121,7 @@ export(
   With shinylive assets \> 0.4.1, the default export template supports
   the following parameters:
 
-  1.  `title`: The title of the app. Defaults to `"Shiny app"`.
+  1.  `title`: The title of the app. Defaults to `"Shiny App"`.
 
   2.  `include_in_head`, `include_before_body`, `include_after_body`:
       Raw HTML to be included in the `<head>`, just after the opening
