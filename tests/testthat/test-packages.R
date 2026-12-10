@@ -285,6 +285,59 @@ test_that("matching binary is not re-downloaded while the repo lags", {
   expect_false(isTRUE(downloaded$called))
 })
 
+test_that("a cache hit downloads the binary again when it is missing on disk", {
+  skip_on_cran()
+  withr::local_options(shinylive.quiet = TRUE)
+  out <- withr::local_tempdir()
+  # A cache hit: the stored ref matches the installed version
+  pkg_subdir <- seed_packages_dir(out, "scales_1.4.0.tgz", "scales@1.4.0")
+  meta_file <- fs::path(out, "shinylive", "webr", "packages", "metadata.rds")
+  meta <- readRDS(meta_file)
+  meta$scales$assets <- wasm_asset("scales", "1.4.0")
+  saveRDS(meta, meta_file)
+  # Someone deletes the binary but keeps metadata.rds
+  fs::file_delete(fs::path(pkg_subdir, "scales_1.4.0.tgz"))
+
+  downloaded <- new.env()
+  mock_download_env(repo_version = "1.4.0", downloaded = downloaded)
+
+  suppressMessages(download_wasm_packages(
+    appdir = out,
+    destdir = out,
+    package_cache = TRUE,
+    max_filesize = "100MB",
+    r_version = "4.6.0"
+  ))
+
+  expect_true(isTRUE(downloaded$called))
+  expect_true(fs::file_exists(fs::path(pkg_subdir, "scales_1.4.0.tgz")))
+})
+
+test_that("a cache hit with the binary on disk does not download again", {
+  skip_on_cran()
+  withr::local_options(shinylive.quiet = TRUE)
+  out <- withr::local_tempdir()
+  pkg_subdir <- seed_packages_dir(out, "scales_1.4.0.tgz", "scales@1.4.0")
+  meta_file <- fs::path(out, "shinylive", "webr", "packages", "metadata.rds")
+  meta <- readRDS(meta_file)
+  meta$scales$assets <- wasm_asset("scales", "1.4.0")
+  saveRDS(meta, meta_file)
+
+  downloaded <- new.env()
+  mock_download_env(repo_version = "1.4.0", downloaded = downloaded)
+
+  suppressMessages(download_wasm_packages(
+    appdir = out,
+    destdir = out,
+    package_cache = TRUE,
+    max_filesize = "100MB",
+    r_version = "4.6.0"
+  ))
+
+  expect_false(isTRUE(downloaded$queried))
+  expect_false(isTRUE(downloaded$called))
+})
+
 test_that("packages the app no longer uses are kept in destdir", {
   skip_on_cran()
   withr::local_options(shinylive.quiet = TRUE)
