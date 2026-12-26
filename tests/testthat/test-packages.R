@@ -142,6 +142,22 @@ test_that("package missing from the repo gets an NA ref and retries", {
   expect_false(m2$cached)
 })
 
+test_that("prepare_wasm_metadata() errors clearly when a package is not installed", {
+  skip_on_cran()
+  orig_pkg_desc <- utils::packageDescription
+  local_mocked_bindings(
+    packageDescription = function(pkg, ...) {
+      if (pkg == "missingpkg") NA else orig_pkg_desc(pkg, ...)
+    },
+    .package = "utils"
+  )
+
+  expect_error(
+    prepare_wasm_metadata("missingpkg", list(), "4.6.0"),
+    "Can't find package .*missingpkg.* in your local R library"
+  )
+})
+
 # Helpers for the download_wasm_packages() integration tests below.
 
 seed_packages_dir <- function(destdir, stale_file, ref, r_version = "4.6.0") {
@@ -258,6 +274,44 @@ test_that("`webr` is never downloaded, whether used directly or as a dependency"
   metadata <- readRDS(fs::path(pkg_dir, "metadata.rds"))
   expect_equal(names(metadata), "scales")
   expect_false(fs::dir_exists(fs::path(pkg_dir, "webr")))
+})
+
+test_that("download_wasm_packages() errors clearly on a missing transitive dependency", {
+  skip_on_cran()
+  withr::local_options(shinylive.quiet = TRUE)
+  out <- withr::local_tempdir()
+
+  downloaded <- new.env()
+  orig_pkg_desc <- utils::packageDescription
+  mock_download_env(repo_version = "1.4.0", downloaded = downloaded)
+  local_mocked_bindings(
+    packageDescription = function(pkg, ...) {
+      if (pkg == "scales") {
+        cran_desc("1.4.0")
+      } else if (pkg == "missingdep") {
+        NA
+      } else {
+        orig_pkg_desc(pkg, ...)
+      }
+    },
+    .package = "utils"
+  )
+  local_mocked_bindings(
+    resolve_dependencies = function(pkgs, local = TRUE) {
+      if ("scales" %in% pkgs) c(pkgs, "missingdep") else pkgs
+    }
+  )
+
+  expect_error(
+    suppressMessages(download_wasm_packages(
+      appdir = out,
+      destdir = out,
+      package_cache = TRUE,
+      max_filesize = "100MB",
+      r_version = "4.6.0"
+    )),
+    "Can't find package .*missingdep.* in your local R library"
+  )
 })
 
 test_that("matching binary is not re-downloaded while the repo lags", {

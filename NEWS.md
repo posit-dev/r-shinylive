@@ -2,6 +2,9 @@
 
 ## Bug fixes and minor improvements
 
+* Missing local packages during WebAssembly package resolution now give an
+  actionable error instead of failing with `desc$Repository` (#150).
+
 * The reusable `deploy-app.yaml` GitHub Actions workflow now installs
   shinylive from CRAN by default (`shinylive-version: shinylive`), and its
   `assets-version` input documents series such as `0.11.*` (#238).
