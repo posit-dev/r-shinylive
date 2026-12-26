@@ -228,7 +228,14 @@ repo_ref <- function(desc, repo, ver) {
 
 # Lookup URL and metadata for Wasm binary package
 prepare_wasm_metadata <- function(pkg, metadata, r_version) {
-  desc <- utils::packageDescription(pkg)
+  desc <- suppressWarnings(utils::packageDescription(pkg))
+  if (!is.list(desc) || length(desc) == 0) {
+    cli::cli_abort(c(
+      "Can't find package {.pkg {pkg}} in your local R library.",
+      "!" = "All app dependencies must be installed locally so {.pkg shinylive} can determine their version and repository.",
+      "i" = "Install {.pkg {pkg}} locally (for example, {.code install.packages(\"{pkg}\")}) and try again."
+    ))
+  }
   repo <- desc$Repository
   prev_ref <- metadata$ref
   prev_cached <- metadata$cached
